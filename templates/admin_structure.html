@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block content %}
+{% if message %}<div class="alert alert-success">{{ message }}</div>{% endif %}
+{% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+
+<div style="display: flex; gap: 2rem; flex-wrap: wrap; align-items: flex-start; margin-top: 20px;">
+    
+    <!-- Левая колонка: Форма добавления -->
+    <div class="card" style="flex: 1; min-width: 300px; max-width: 400px;">
+        <h2 style="margin-top: 0;">Добавить подразделение</h2>
+        <form method="POST" action="/admin/structure">
+            
+            <div class="field">
+                <label for="name">Название</label>
+                <input type="text" id="name" name="name" placeholder="1-й мотострелковый полк" required>
+            </div>
+            
+            <div class="field">
+                <label for="unit_type">Тип</label>
+                <select id="unit_type" name="unit_type" required>
+                    <option value="" disabled selected>Выберите тип...</option>
+                    <option value="division">Дивизия</option>
+                    <option value="regiment">Полк</option>
+                    <option value="medpoint">Медпункт</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="parent_id">Входит в состав (Родитель)</label>
+                <select id="parent_id" name="parent_id">
+                    <option value="">--- Верхний уровень (независимое) ---</option>
+                    {% for u in units %}
+                        <option value="{{ u.id }}">{{ u.name }} ({{ u.unit_type }})</option>
+                    {% endfor %}
+                </select>
+                <div class="hint">Например, выберите Дивизию, чтобы создать Полк.</div>
+            </div>
+
+            <div class="edit-actions">
+                <button type="submit" class="btn btn-primary">Добавить в структуру</button>
+                <a href="/dashboard" class="btn btn-secondary">← Назад</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Правая колонка: Список подразделений -->
+    <div class="card" style="flex: 2; min-width: 400px;">
+        <h2 style="margin-top: 0;">Текущая структура</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Название</th>
+                    <th>Тип</th>
+                    <th>Входит в состав</th>
+                    <th style="text-align: right;">Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in units %}
+                <tr>
+                    <td><strong>{{ u.name }}</strong></td>
+                    <td>
+                        {% if u.unit_type == 'division' %}
+                            <span class="badge" style="background: #dc3545; color: white;">Дивизия</span>
+                        {% elif u.unit_type == 'regiment' %}
+                            <span class="badge" style="background: #198754; color: white;">Полк</span>
+                        {% elif u.unit_type == 'medpoint' %}
+                            <span class="badge" style="background: #0dcaf0; color: #333;">Медпункт</span>
+                        {% else %}
+                            <span class="badge">{{ u.unit_type }}</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if u.parent %}
+                            {{ u.parent.name }}
+                        {% else %}
+                            <span class="muted">—</span>
+                        {% endif %}
+                    </td>
+                    <td style="text-align: right;">
+                        <form method="POST" action="/admin/structure/{{ u.id }}/delete" class="inline-form" 
+                              onsubmit="return confirm('Вы уверены, что хотите удалить «{{ u.name }}»?');">
+                            <button type="submit" class="btn btn-danger btn-small">Удалить</button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="4" style="text-align: center; padding: 2rem;" class="muted">
+                        Структура пока пуста. Добавьте первое подразделение.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

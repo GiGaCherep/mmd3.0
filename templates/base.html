@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>{% block title %}{{ app_settings.get('part_name', 'МедСлужба') }}{% endblock %}</title>
+    <link rel="icon" href="/favicon.ico">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container" style="margin-top: 20px;">
+        <div class="topbar">
+            <div style="display: flex; align-items: center; gap: 15px;">
+                {% if app_settings.get('logo_path') %}
+                    <img src="{{ app_settings.get('logo_path') }}" alt="Логотип" style="height: 40px;">
+                {% endif %}
+                <h1 style="margin: 0;">{{ app_settings.get('part_name', 'Воинская часть') }}</h1>
+            </div>
+            
+            {% if current_user %}
+            <div class="user-info">
+                <span style="font-weight: bold;">{{ current_user.username }} ({{ current_user.role.name }})</span>
+                <form action="/logout" method="POST" style="display:inline; margin: 0; margin-left: 10px;">
+                    <button type="submit" class="btn btn-danger btn-small">Выйти</button>
+                </form>
+            </div>
+            {% endif %}
+        </div>
+        
+        {% block content %}{% endblock %}
+    </div>
+</body>
+</html>

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Отчеты — Military Med Docs</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <style>
+        .report-section { margin-bottom: 2rem; }
+        .report-section h2 { color: #005f73; border-bottom: 2px solid #eee; padding-bottom: 0.5rem; margin: 0; }
+        
+        /* Стили для шапки отчета с кнопками */
+        .report-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 0.5rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .report-header h2 { border-bottom: none; padding-bottom: 0; }
+        .report-actions { display: flex; gap: 10px; }
+        
+        .filter-form { display: flex; gap: 1rem; align-items: flex-end; margin-bottom: 2rem; background: white; padding: 1rem; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); flex-wrap: wrap; }
+        .filter-form .field { margin-bottom: 0; flex: 1; min-width: 150px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="topbar">
+        <h1>Сводные отчёты</h1>
+        <a href="/dashboard" class="btn btn-secondary">На главную</a>
+    </div>
+
+    <form action="/reports" method="get" class="filter-form">
+        <div class="field">
+            <label for="report_type">Показать:</label>
+            <select id="report_type" name="report_type">
+                <option value="all" {% if report_type == 'all' %}selected{% endif %}>Все отчеты</option>
+                <option value="outpatient" {% if report_type == 'outpatient' %}selected{% endif %}>Только амбулаторные</option>
+                <option value="medical" {% if report_type == 'medical' %}selected{% endif %}>Только медзаписи</option>
+                <option value="meds" {% if report_type == 'meds' %}selected{% endif %}>Только выдача лекарств</option>
+            </select>
+        </div>
+        <div class="field">
+            <label for="start_date">Дата с:</label>
+            <input type="date" id="start_date" name="start_date" value="{{ start_date }}">
+        </div>
+        <div class="field">
+            <label for="end_date">Дата по:</label>
+            <input type="date" id="end_date" name="end_date" value="{{ end_date }}">
+        </div>
+        <button type="submit" class="btn btn-primary">Применить фильтр</button>
+        
+        {% if start_date or end_date or report_type != 'all' %}
+            <a href="/reports" class="btn btn-secondary">Сбросить</a>
+        {% endif %}
+    </form>
+
+    <!-- 1. Отчет по амбулаторным больным -->
+    {% if report_type in ['all', 'outpatient'] %}
+    <div class="report-section card">
+        <div class="report-header">
+            <h2>Амбулаторный приём ({{ outpatients|length }})</h2>
+            <div class="report-actions">
+                {% if report_type == 'all' %}
+                    <a href="/reports?report_type=outpatient&start_date={{ start_date }}&end_date={{ end_date }}" class="btn btn-secondary btn-small">Показать только этот</a>
+                {% endif %}
+                <a href="/reports/export?report_type=outpatient&start_date={{ start_date }}&end_date={{ end_date }}" class="btn btn-secondary btn-small" style="background: #b00020; color: white;">📄 Скачать PDF</a>
+            </div>
+        </div>
+        
+        {% if not outpatients %}
+            <p class="muted">Нет данных за выбранный период.</p>
+        {% else %}
+            <table>
+                <thead>
+                    <tr><th style="width: 50px;">№</th><th>Дата</th><th>Военнослужащий</th><th>Диагноз</th><th>Исход</th><th>Врач</th></tr>
+                </thead>
+                <tbody>
+                    {% for r in outpatients %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ r.visit_date.strftime('%d.%m.%Y') }}</td>
+                        <td>{{ r.serviceman.full_name }}</td>
+                        <td>{{ r.diagnosis }}</td>
+                        <td>{{ r.outcome or '—' }}</td>
+                        <td>{{ r.doctor.username }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- 2. Отчет по стационару/приему в МП -->
+    {% if report_type in ['all', 'medical'] %}
+    <div class="report-section card">
+        <div class="report-header">
+            <h2>Медицинские записи ({{ medicals|length }})</h2>
+            <div class="report-actions">
+                {% if report_type == 'all' %}
+                    <a href="/reports?report_type=medical&start_date={{ start_date }}&end_date={{ end_date }}" class="btn btn-secondary btn-small">Показать только этот</a>
+                {% endif %}
+                <a href="/reports/export?report_type=medical&start_date={{ start_date }}&end_date={{ end_date }}" class="btn btn-secondary btn-small" style="background: #b00020; color: white;">📄 Скачать PDF</a>
+            </div>
+        </div>
+        
+        {% if not medicals %}
+            <p class="muted">Нет данных за выбранный период.</p>
+        {% else %}
+            <table>
+                <thead>
+                    <tr><th style="width: 50px;">№</th><th>Дата</th><th>Военнослужащий</th><th>Тип</th><th>Диагноз</th><th>Помощь</th><th>Врач</th></tr>
+                </thead>
+                <tbody>
+                    {% for r in medicals %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ r.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+                        <td>{{ r.serviceman.full_name }}</td>
+                        <td>{{ r.record_type }}</td>
+                        <td>{{ r.diagnosis }}</td>
+                        <td>{{ r.treatment or '—' }}</td>
+                        <td>{{ r.doctor.username }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- 3. Отчет по списанию медикаментов -->
+    {% if report_type in ['all', 'meds'] %}
+    <div class="report-section card">
+        <div class="report-header">
+            <h2>Выдача медикаментов ({{ meds|length }})</h2>
+            <div class="report-actions">
+                {% if report_type == 'all' %}
+                    <a href="/reports?report_type=meds&start_date={{ start_date }}&end_date={{ end_date }}" class="btn btn-secondary btn-small">Показать только этот</a>
+                {% endif %}
+                <a href="/reports/export?report_type=meds&start_date={{ start_date }}&end_date={{ end_date }}" class="btn btn-secondary btn-small" style="background: #b00020; color: white;">📄 Скачать PDF</a>
+            </div>
+        </div>
+        
+        {% if not meds %}
+            <p class="muted">Нет данных за выбранный период.</p>
+        {% else %}
+            <table>
+                <thead>
+                    <tr><th style="width: 50px;">№</th><th>Дата</th><th>Препарат</th><th>Кому выдано</th><th>Количество</th><th>Причина</th><th>Кто выдал</th></tr>
+                </thead>
+                <tbody>
+                    {% for t in meds %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ t.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+                        <td>{{ t.medication.name }}</td>
+                        <td>
+                            {% if t.serviceman %}
+                                <a href="/servicemen/{{ t.serviceman.id }}" class="username-link">{{ t.serviceman.full_name }}</a>
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                        <td><span class="text-danger">{{ t.amount }} шт.</span></td>
+                        <td>{{ t.reason }}</td>
+                        <td>{{ t.user.username }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+</body>
+</html>
