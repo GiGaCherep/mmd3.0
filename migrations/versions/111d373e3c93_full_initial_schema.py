@@ -1,8 +1,8 @@
-"""Full schema with Units and AppSettings
+"""Full initial schema
 
-Revision ID: 459a827866ef
+Revision ID: 111d373e3c93
 Revises: 
-Create Date: 2026-12-09 12:24:32.579241
+Create Date: 2026-12-09 18:41:13.712835
 
 """
 from typing import Sequence, Union
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision: str = '459a827866ef'
+revision: str = '111d373e3c93'
 down_revision: Union[str, None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
@@ -140,6 +140,7 @@ def upgrade() -> None:
     sa.Column('doc_date', sa.Date(), nullable=True),
     sa.Column('unit', sa.String(length=128), nullable=True),
     sa.Column('military_unit', sa.String(length=128), nullable=True),
+    sa.Column('target_unit_id', sa.Integer(), nullable=True),
     sa.Column('classification', sa.String(length=50), nullable=False),
     sa.Column('author_id', sa.Integer(), nullable=False),
     sa.Column('serviceman_id', sa.Integer(), nullable=True),
@@ -152,10 +153,12 @@ def upgrade() -> None:
     sa.Column('created_at', sa.DateTime(), nullable=False),
     sa.ForeignKeyConstraint(['author_id'], ['users.id'], ),
     sa.ForeignKeyConstraint(['serviceman_id'], ['servicemen.id'], ),
+    sa.ForeignKeyConstraint(['target_unit_id'], ['units.id'], ),
     sa.PrimaryKeyConstraint('id')
     )
     op.create_index(op.f('ix_documents_id'), 'documents', ['id'], unique=False)
     op.create_index(op.f('ix_documents_serviceman_id'), 'documents', ['serviceman_id'], unique=False)
+    op.create_index(op.f('ix_documents_target_unit_id'), 'documents', ['target_unit_id'], unique=False)
     op.create_table('medical_records',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('serviceman_id', sa.Integer(), nullable=False),
@@ -274,6 +277,7 @@ def downgrade() -> None:
     op.drop_index(op.f('ix_medical_records_serviceman_id'), table_name='medical_records')
     op.drop_index(op.f('ix_medical_records_id'), table_name='medical_records')
     op.drop_table('medical_records')
+    op.drop_index(op.f('ix_documents_target_unit_id'), table_name='documents')
     op.drop_index(op.f('ix_documents_serviceman_id'), table_name='documents')
     op.drop_index(op.f('ix_documents_id'), table_name='documents')
     op.drop_table('documents')

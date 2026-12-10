@@ -5,7 +5,7 @@ from sqlalchemy import or_
 
 from database import get_db
 from dependencies import get_current_user_web
-from models import Serviceman, Document, MedicalRecord, Medication, StockTransaction, User
+from models import Serviceman, Document, MedicalRecord, Medication, StockTransaction, User, Unit # <-- Добавлен Unit
 from core.config import STATUS_LABELS
 from core.templates import render
 from utils import audit, can_view_classification
@@ -14,7 +14,7 @@ router = APIRouter(tags=["Servicemen"])
 
 @router.get("/servicemen", response_class=HTMLResponse)
 async def servicemen_list(request: Request, q: str = "", db: Session = Depends(get_db), current_user: User = Depends(get_current_user_web)):
-    query = db.query(Serviceman).filter(Serviceman.is_active.is_(True))
+    query = db.query(Serviceman).options(joinedload(Serviceman.unit_obj)).filter(Serviceman.is_active.is_(True))
     if q:
         search = f"%{q}%"
         query = query.filter(
@@ -29,23 +29,33 @@ async def servicemen_list(request: Request, q: str = "", db: Session = Depends(g
     return render("servicemen.html", request, current_user=current_user, servicemen=servicemen, q=q)
 
 @router.get("/servicemen/new", response_class=HTMLResponse)
-async def serviceman_new_form(request: Request, current_user: User = Depends(get_current_user_web)):
-    return render("serviceman_new.html", request, current_user=current_user, error=None)
+async def serviceman_new_form(request: Request, db: Session = Depends(get_db), current_user: User = Depends(get_current_user_web)):
+    units = db.query(Unit).order_by(Unit.name).all() # Получаем список подразделений
+    return render("serviceman_new.html", request, current_user=current_user, units=units, error=None)
 
 @router.post("/servicemen/new", response_class=HTMLResponse)
 async def serviceman_new_submit(
     request: Request, full_name: str = Form(...), rank: str = Form(...), service_number: str = Form(""),
-    callsign: str = Form(""), unit: str = Form(...), military_unit: str = Form(...), blood_type: str = Form(""), allergies: str = Form(""),
+    callsign: str = Form(""), unit_id: str = Form(""), military_unit: str = Form(...), blood_type: str = Form(""), allergies: str = Form(""),
     db: Session = Depends(get_db), current_user: User = Depends(get_current_user_web)
 ):
+    units = db.query(Unit).order_by(Unit.name).all()
+    
     if service_number and db.query(Serviceman).filter(Serviceman.service_number == service_number).first():
-        return render("serviceman_new.html", request, current_user=current_user, error="Номер жетона уже существует")
+        return render("serviceman_new.html", request, current_user=current_user, units=units, error="Номер жетона уже существует")
+
+    # Находим выбранное подразделение, чтобы взять его название
+    selected_unit = None
+    if unit_id:
+        selected_unit = db.query(Unit).filter(Unit.id == int(unit_id)).first()
 
     sm = Serviceman(
         full_name=full_name, rank=rank, 
         service_number=service_number or None, 
         callsign=callsign or None, 
-        unit=unit, military_unit=military_unit, 
+        unit_id=selected_unit.id if selected_unit else None, # Сохраняем ID
+        unit=selected_unit.name if selected_unit else "Не указано", # Сохраняем текст (для обратной совместимости)
+        military_unit=military_unit, 
         blood_type=blood_type or None, allergies=allergies or None
     )
     db.add(sm)
@@ -59,12 +69,14 @@ async def serviceman_edit_form(serviceman_id: int, request: Request, db: Session
     sm = db.query(Serviceman).filter(Serviceman.id == serviceman_id).first()
     if not sm:
         return RedirectResponse(url="/servicemen?error=Военнослужащий+не+найден", status_code=303)
-    return render("serviceman_edit.html", request, current_user=current_user, sm=sm, error=None)
+    
+    units = db.query(Unit).order_by(Unit.name).all()
+    return render("serviceman_edit.html", request, current_user=current_user, sm=sm, units=units, error=None)
 
 @router.post("/servicemen/{serviceman_id}/edit", response_class=HTMLResponse)
 async def serviceman_edit_submit(
     serviceman_id: int, request: Request, full_name: str = Form(...), rank: str = Form(...),
-    service_number: str = Form(""), callsign: str = Form(""), unit: str = Form(...),
+    service_number: str = Form(""), callsign: str = Form(""), unit_id: str = Form(""),
     military_unit: str = Form(...), blood_type: str = Form(""), allergies: str = Form(""),
     is_active: str | None = Form(None), db: Session = Depends(get_db), current_user: User = Depends(get_current_user_web)
 ):
@@ -72,16 +84,23 @@ async def serviceman_edit_submit(
     if not sm:
         return RedirectResponse(url="/servicemen?error=Военнослужащий+не+найден", status_code=303)
 
+    units = db.query(Unit).order_by(Unit.name).all()
+
     if service_number:
         existing = db.query(Serviceman).filter(Serviceman.service_number == service_number, Serviceman.id != serviceman_id).first()
         if existing:
-            return render("serviceman_edit.html", request, current_user=current_user, sm=sm, error="Номер жетона уже занят другим военнослужащим")
+            return render("serviceman_edit.html", request, current_user=current_user, sm=sm, units=units, error="Номер жетона уже занят другим военнослужащим")
+
+    selected_unit = None
+    if unit_id:
+        selected_unit = db.query(Unit).filter(Unit.id == int(unit_id)).first()
 
     sm.full_name = full_name
     sm.rank = rank
     sm.service_number = service_number or None
     sm.callsign = callsign or None
-    sm.unit = unit
+    sm.unit_id = selected_unit.id if selected_unit else None
+    sm.unit = selected_unit.name if selected_unit else "Не указано"
     sm.military_unit = military_unit
     sm.blood_type = blood_type or None
     sm.allergies = allergies or None
@@ -97,6 +116,7 @@ async def serviceman_detail(serviceman_id: int, request: Request, db: Session = 
     sm = (
         db.query(Serviceman)
         .options(
+            joinedload(Serviceman.unit_obj),
             joinedload(Serviceman.documents).joinedload(Document.author),
             joinedload(Serviceman.medical_records).joinedload(MedicalRecord.doctor),
             joinedload(Serviceman.stock_transactions).joinedload(StockTransaction.medication)

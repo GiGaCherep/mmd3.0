@@ -8,7 +8,7 @@ import hashlib
 
 from database import get_db
 from dependencies import get_current_user_web
-from models import Document, DocumentApproval, DocumentSignature, User, Serviceman
+from models import Document, DocumentApproval, DocumentSignature, User, Serviceman, Unit # <-- Добавлен Unit
 from schemas import CLASSIFICATIONS, DOC_TYPES
 from core.config import ALLOWED_EXTENSIONS, MAX_FILE_SIZE, STATUS_LABELS, UPLOADS_DIR, ROOT_DIR, TRANSITIONS
 from core.templates import render
@@ -20,7 +20,7 @@ router = APIRouter(tags=["Documents"])
 async def documents_list(request: Request, db: Session = Depends(get_db), current_user: User = Depends(get_current_user_web)):
     accessible = [c for c in CLASSIFICATIONS if can_view_classification(current_user, c)]
     documents = (
-        db.query(Document).options(joinedload(Document.author))
+        db.query(Document).options(joinedload(Document.author), joinedload(Document.target_unit))
         .filter(Document.classification.in_(accessible))
         .order_by(Document.created_at.desc()).all()
     )
@@ -30,7 +30,9 @@ async def documents_list(request: Request, db: Session = Depends(get_db), curren
 async def document_new_form(request: Request, db: Session = Depends(get_db), current_user: User = Depends(get_current_user_web)):
     users = db.query(User).options(joinedload(User.role)).filter(User.is_active.is_(True)).all()
     servicemen = db.query(Serviceman).filter(Serviceman.is_active.is_(True)).order_by(Serviceman.full_name).all()
-    return render("document_new.html", request, current_user=current_user, users=users, servicemen=servicemen, doc_types=DOC_TYPES, classifications=CLASSIFICATIONS, error=None)
+    units = db.query(Unit).order_by(Unit.name).all() # Получаем список подразделений
+    
+    return render("document_new.html", request, current_user=current_user, users=users, servicemen=servicemen, units=units, doc_types=DOC_TYPES, classifications=CLASSIFICATIONS, error=None)
 
 @router.post("/documents/new", response_class=HTMLResponse)
 async def document_new_submit(
@@ -38,13 +40,15 @@ async def document_new_submit(
     doc_number: str = Form(""), doc_date: str = Form(""), unit: str = Form(""),
     military_unit: str = Form(""), classification: str = Form(...),
     author_id: int = Form(...), serviceman_id: str = Form(""), description: str = Form(""),
+    target_unit_id: str = Form(""), # <-- Принимаем ID подразделения
     file: UploadFile | None = File(None), db: Session = Depends(get_db), current_user: User = Depends(get_current_user_web)
 ):
     users = db.query(User).options(joinedload(User.role)).filter(User.is_active.is_(True)).all()
     servicemen = db.query(Serviceman).filter(Serviceman.is_active.is_(True)).order_by(Serviceman.full_name).all()
+    units = db.query(Unit).order_by(Unit.name).all()
     
     def error_page(msg: str):
-        return render("document_new.html", request, current_user=current_user, users=users, servicemen=servicemen, doc_types=DOC_TYPES, classifications=CLASSIFICATIONS, error=msg)
+        return render("document_new.html", request, current_user=current_user, users=users, servicemen=servicemen, units=units, doc_types=DOC_TYPES, classifications=CLASSIFICATIONS, error=msg)
 
     if len(title) < 3: return error_page("Название слишком короткое")
     if not can_view_classification(current_user, classification): return error_page("Нет прав устанавливать этот гриф")
@@ -74,6 +78,7 @@ async def document_new_submit(
         title=title, doc_type=doc_type, doc_number=doc_number or None, doc_date=doc_date_value,
         unit=unit or None, military_unit=military_unit or None, classification=classification,
         author_id=author_id, serviceman_id=int(serviceman_id) if serviceman_id else None,
+        target_unit_id=int(target_unit_id) if target_unit_id else None, # <-- Сохраняем ID
         file_name=file_name, file_path=file_path, file_size=file_size, file_mime=file_mime,
         description=description or None, status="draft"
     )
@@ -92,7 +97,8 @@ async def document_view(doc_id: int, request: Request, db: Session = Depends(get
             joinedload(Document.author).joinedload(User.role),
             joinedload(Document.approvals).joinedload(DocumentApproval.approver),
             joinedload(Document.signatures).joinedload(DocumentSignature.signer),
-            joinedload(Document.serviceman)
+            joinedload(Document.serviceman),
+            joinedload(Document.target_unit) # <-- Загружаем подразделение
         )
         .filter(Document.id == doc_id).first()
     )

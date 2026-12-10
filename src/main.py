@@ -1,4 +1,5 @@
 import sys
+import logging
 from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
@@ -6,18 +7,50 @@ from fastapi.responses import RedirectResponse, FileResponse
 from fastapi.exception_handlers import http_exception_handler
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-SRC_DIR = Path(__file__).resolve().parent
-if str(SRC_DIR) not in sys.path: sys.path.insert(0, str(SRC_DIR))
-
 from core.config import STATIC_DIR, UPLOADS_DIR
 from routers import auth, dashboard, documents, servicemen, medical, pharmacy, admin, api
+
+# Импорты для автоинициализации БД
+from database import engine, Base, SessionLocal
+from models import Role, User
+from security import get_password_hash
+
+def init_app():
+    """Создает таблицы и базового админа, если базы еще нет."""
+    print("Проверка базы данных...")
+    Base.metadata.create_all(bind=engine)
+    
+    db = SessionLocal()
+    try:
+        # Проверяем роли
+        if not db.query(Role).first():
+            db.add_all([Role(name="admin"), Role(name="doctor"), Role(name="commander")])
+            db.commit()
+            
+        # Проверяем админа
+        if not db.query(User).first():
+            admin_role = db.query(Role).filter(Role.name == "admin").first()
+            if admin_role:
+                default_pass = "Admin123456!"
+                db.add(User(
+                    username="admin", 
+                    password_hash=get_password_hash(default_pass), 
+                    role_id=admin_role.id, 
+                    is_active=True
+                ))
+                db.commit()
+                print("==========================================")
+                print("Создан администратор по умолчанию!")
+                print("Логин: admin")
+                print(f"Пароль: {default_pass}")
+                print("ОБЯЗАТЕЛЬНО СМЕНИТЕ ПАРОЛЬ ПОСЛЕ ВХОДА!")
+                print("==========================================")
+    finally:
+        db.close()
 
 app = FastAPI(title="Military Med Docs")
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 app.mount("/uploads", StaticFiles(directory=str(UPLOADS_DIR)), name="uploads")
-
-@app.get("/favicon.ico", include_in_schema=False)
-async def favicon(): return FileResponse(STATIC_DIR / "favicon.ico")
 
 @app.exception_handler(StarletteHTTPException)
 async def custom_http_exception_handler(request: Request, exc: StarletteHTTPException):
@@ -36,4 +69,17 @@ app.include_router(api.router)
 
 if __name__ == "__main__":
     import uvicorn
+    import webbrowser
+    from threading import Timer
+
+    # Инициализируем БД перед запуском
+    init_app()
+
+    def open_browser():
+        webbrowser.open_new("http://127.0.0.1:8000")
+
+    # Таймер откроет браузер через 2 секунды после старта сервера
+    Timer(2, open_browser).start()
+    
+    # Запускаем сервер
     uvicorn.run(app, host="127.0.0.1", port=8000)

@@ -6,9 +6,7 @@ from sqlalchemy.orm import relationship
 
 _file = Path(__file__).resolve()
 for p in (str(_file.parent.parent), str(_file.parent)):
-    if p not in sys.path:
-        sys.path.insert(0, p)
-
+    if p not in sys.path: sys.path.insert(0, p)
 from database import Base
 
 class Role(Base):
@@ -32,9 +30,7 @@ class Unit(Base):
     
     parent = relationship("Unit", remote_side=[id], back_populates="children")
     children = relationship("Unit", back_populates="parent", cascade="all, delete-orphan")
-    
     users = relationship("User", back_populates="unit")
-    # ИСПРАВЛЕНО: указываем unit_obj, а не unit (так как unit - это колонка)
     servicemen = relationship("Serviceman", back_populates="unit_obj")
     medications = relationship("Medication", back_populates="unit")
 
@@ -46,7 +42,7 @@ class User(Base):
     role_id = Column(Integer, ForeignKey("roles.id"), nullable=False)
     unit_id = Column(Integer, ForeignKey("units.id"), nullable=True) 
     is_active = Column(Boolean, default=True, nullable=False)
-
+    
     role = relationship("Role", back_populates="users")
     unit = relationship("Unit", back_populates="users")
     documents = relationship("Document", back_populates="author")
@@ -61,19 +57,14 @@ class Serviceman(Base):
     rank = Column(String(64), nullable=False)
     service_number = Column(String(64), unique=True, nullable=True, index=True)
     callsign = Column(String(64), nullable=True, index=True)
-    
-    # Это текстовая колонка (название подразделения)
     unit = Column(String(128), nullable=False)
     military_unit = Column(String(128), nullable=False)
-    
-    # Это связь с таблицей Unit
     unit_id = Column(Integer, ForeignKey("units.id"), nullable=True) 
     blood_type = Column(String(16), nullable=True)
     allergies = Column(Text, nullable=True)
     is_active = Column(Boolean, default=True, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
-
-    # ИСПРАВЛЕНО: relationship назван unit_obj
+    
     unit_obj = relationship("Unit", back_populates="servicemen")
     documents = relationship("Document", back_populates="serviceman")
     medical_records = relationship("MedicalRecord", back_populates="serviceman")
@@ -89,6 +80,12 @@ class Document(Base):
     doc_date = Column(Date, nullable=True)
     unit = Column(String(128), nullable=True)
     military_unit = Column(String(128), nullable=True)
+    
+    # --- НОВЫЕ ПОЛЯ ДЛЯ ПОДРАЗДЕЛЕНИЯ ---
+    target_unit_id = Column(Integer, ForeignKey("units.id"), nullable=True, index=True)
+    target_unit = relationship("Unit", foreign_keys=[target_unit_id])
+    # -----------------------------------
+    
     classification = Column(String(50), nullable=False)
     author_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     serviceman_id = Column(Integer, ForeignKey("servicemen.id"), nullable=True, index=True)
@@ -99,7 +96,7 @@ class Document(Base):
     description = Column(Text, nullable=True)
     status = Column(String(32), nullable=False, default="draft")
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
-
+    
     author = relationship("User", back_populates="documents")
     serviceman = relationship("Serviceman", back_populates="documents")
     approvals = relationship("DocumentApproval", back_populates="document", cascade="all, delete-orphan", order_by="DocumentApproval.created_at")
@@ -215,7 +212,6 @@ class Medication(Base):
     last_synced_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
-
     category = relationship("MedicationCategory", back_populates="medications")
     location = relationship("StorageLocation", back_populates="medications")
     unit = relationship("Unit", back_populates="medications")

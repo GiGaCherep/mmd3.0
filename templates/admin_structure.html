@@ -13,7 +13,7 @@
             
             <div class="field">
                 <label for="name">Название</label>
-                <input type="text" id="name" name="name" placeholder="1-й мотострелковый полк" required>
+                <input type="text" id="name" name="name" placeholder="1-я рота / 2-й полк" required>
             </div>
             
             <div class="field">
@@ -22,6 +22,7 @@
                     <option value="" disabled selected>Выберите тип...</option>
                     <option value="division">Дивизия</option>
                     <option value="regiment">Полк</option>
+                    <option value="company">Рота</option>
                     <option value="medpoint">Медпункт</option>
                 </select>
             </div>
@@ -34,11 +35,11 @@
                         <option value="{{ u.id }}">{{ u.name }} ({{ u.unit_type }})</option>
                     {% endfor %}
                 </select>
-                <div class="hint">Например, выберите Дивизию, чтобы создать Полк.</div>
+                <div class="hint">Например, выберите Полк, чтобы создать Роту.</div>
             </div>
 
             <div class="edit-actions">
-                <button type="submit" class="btn btn-primary">Добавить в структуру</button>
+                <button type="submit" class="btn btn-primary">Добавить</button>
                 <a href="/dashboard" class="btn btn-secondary">← Назад</a>
             </div>
         </form>
@@ -65,8 +66,10 @@
                             <span class="badge" style="background: #dc3545; color: white;">Дивизия</span>
                         {% elif u.unit_type == 'regiment' %}
                             <span class="badge" style="background: #198754; color: white;">Полк</span>
+                        {% elif u.unit_type == 'company' %}
+                            <span class="badge" style="background: #0dcaf0; color: #333;">Рота</span>
                         {% elif u.unit_type == 'medpoint' %}
-                            <span class="badge" style="background: #0dcaf0; color: #333;">Медпункт</span>
+                            <span class="badge" style="background: #6f42c1; color: white;">Медпункт</span>
                         {% else %}
                             <span class="badge">{{ u.unit_type }}</span>
                         {% endif %}

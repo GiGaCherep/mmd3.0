@@ -63,7 +63,7 @@
             </a>
             
             {% if current_user.role.name == 'admin' %}
-                <!-- Блок 7: Администрирование (ДОБАВЛЕНО) -->
+                <!-- Блок 7: Администрирование -->
                 <div class="sidebar-group-title">Администрирование</div>
                 <a href="/admin/settings" class="sidebar-link">
                     <span class="icon">🖼️</span> Настройки интерфейса
@@ -109,6 +109,7 @@
                             <th>№</th>
                             <th>Название</th>
                             <th>Тип</th>
+                            <th>Подразделение</th> <!-- НОВАЯ КОЛОНКА -->
                             <th>Гриф</th>
                             <th>Автор</th>
                             <th>Дата</th>
@@ -122,6 +123,14 @@
                             <td>{{ d.id }}</td>
                             <td><a href="/documents/{{ d.id }}" class="username-link">{{ d.title }}</a></td>
                             <td>{{ d.doc_type }}</td>
+                            <!-- ВЫВОДИМ ПОДРАЗДЕЛЕНИЕ -->
+                            <td>
+                                {% if d.target_unit %}
+                                    <span class="badge badge-muted">{{ d.target_unit.name }}</span>
+                                {% else %}
+                                    <span class="muted">—</span>
+                                {% endif %}
+                            </td>
                             <td>{{ d.classification }}</td>
                             <td>{{ d.author.username }}</td>
                             <td>{{ d.created_at.strftime('%d.%m.%Y') }}</td>
@@ -129,7 +138,7 @@
                             <td><a href="/documents/{{ d.id }}" class="btn btn-secondary btn-small">Открыть</a></td>
                         </tr>
                         {% else %}
-                        <tr><td colspan="8" class="muted">Документов пока нет. <a href="/documents/new">Зарегистрировать первый</a></td></tr>
+                        <tr><td colspan="9" class="muted">Документов пока нет. <a href="/documents/new">Зарегистрировать первый</a></td></tr>
                         {% endfor %}
                     </tbody>
                 </table>

@@ -1,80 +1,88 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <title>Новый военнослужащий — Military Med Docs</title>
-    <link rel="stylesheet" href="/static/style.css">
-</head>
-<body>
-<div class="container-narrow">
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container" style="margin-top: 20px;">
     <div class="topbar">
-        <h1>Добавить военнослужащего</h1>
-        <a href="/servicemen" class="btn btn-secondary">Назад к списку</a>
+        <h1>Добавление военнослужащего</h1>
+        <div class="user-info">
+            <a href="/servicemen" class="btn btn-secondary">← К списку</a>
+        </div>
     </div>
-    
-    {% if error %}
-        <div class="alert alert-error">{{ error }}</div>
-    {% endif %}
 
-    <form class="card" action="/servicemen/new" method="post">
-        <div class="field">
-            <label for="full_name">ФИО *</label>
-            <input type="text" id="full_name" name="full_name" required placeholder="Иванов Иван Иванович">
-        </div>
-        
-        <div class="field-row">
-            <div class="field">
-                <label for="rank">Воинское звание *</label>
-                <input type="text" id="rank" name="rank" required placeholder="Рядовой">
-            </div>
-            <div class="field">
-                <label for="service_number">Номер жетона *</label>
-                <input type="text" id="service_number" name="service_number" placeholder="АБ-123456 (необязательно)">
-            </div>
-        </div>
-        
-        <div class="field">
-            <label for="callsign">Позывной</label>
-            <input type="text" id="callsign" name="callsign" placeholder="Например, Сокол">
-        </div>
+    {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
 
-        <div class="field-row">
-            <div class="field">
-                <label for="unit">Подразделение *</label>
-                <input type="text" id="unit" name="unit" required placeholder="1-й взвод">
+    <div class="card" style="max-width: 800px;">
+        <form method="POST" action="/servicemen/new">
+            
+            <div class="field-row">
+                <div class="field">
+                    <label for="full_name">ФИО *</label>
+                    <input type="text" id="full_name" name="full_name" required placeholder="Иванов Иван Иванович">
+                </div>
+                <div class="field">
+                    <label for="rank">Воинское звание *</label>
+                    <input type="text" id="rank" name="rank" required placeholder="Рядовой">
+                </div>
             </div>
-            <div class="field">
-                <label for="military_unit">Воинская часть *</label>
-                <input type="text" id="military_unit" name="military_unit" required placeholder="в/ч 12345">
-            </div>
-        </div>
 
-        <div class="field-row">
-            <div class="field">
-                <label for="blood_type">Группа крови</label>
-                <select id="blood_type" name="blood_type">
-                    <option value="">— неизвестно —</option>
-                    <option value="I (0) Rh+">I (0) Rh+</option>
-                    <option value="I (0) Rh-">I (0) Rh-</option>
-                    <option value="II (A) Rh+">II (A) Rh+</option>
-                    <option value="II (A) Rh-">II (A) Rh-</option>
-                    <option value="III (B) Rh+">III (B) Rh+</option>
-                    <option value="III (B) Rh-">III (B) Rh-</option>
-                    <option value="IV (AB) Rh+">IV (AB) Rh+</option>
-                    <option value="IV (AB) Rh-">IV (AB) Rh-</option>
-                </select>
+            <div class="field-row">
+                <div class="field">
+                    <label for="service_number">Номер жетона (Личный номер)</label>
+                    <input type="text" id="service_number" name="service_number" placeholder="А-123456">
+                </div>
+                <div class="field">
+                    <label for="callsign">Позывной</label>
+                    <input type="text" id="callsign" name="callsign" placeholder="Шторм">
+                </div>
             </div>
+
+            <!-- Блок выбора подразделения -->
             <div class="field">
-                <label for="allergies">Аллергии / особенности</label>
-                <input type="text" id="allergies" name="allergies" placeholder="Пенициллин, лидокаин">
+                <label for="unit_id">Подразделение (Структура)</label>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <select id="unit_id" name="unit_id" style="flex: 1;">
+                        <option value="">--- Не указано (вне структуры) ---</option>
+                        {% for u in units %}
+                            <option value="{{ u.id }}">
+                                {{ u.name }} 
+                                {% if u.unit_type == 'division' %}(Дивизия)
+                                {% elif u.unit_type == 'regiment' %}(Полк)
+                                {% elif u.unit_type == 'company' %}(Рота)
+                                {% elif u.unit_type == 'medpoint' %}(Медпункт)
+                                {% endif %}
+                            </option>
+                        {% endfor %}
+                    </select>
+                    
+                    <!-- Кнопка для быстрого перехода к редактированию структуры -->
+                    <a href="/admin/structure" target="_blank" class="btn btn-secondary" title="Откроется в новой вкладке">
+                        ⚙️ Структура
+                    </a>
+                </div>
+                <div class="hint">Если нужного подразделения нет в списке, нажмите «Структура» и добавьте его.</div>
             </div>
-        </div>
-        
-        <div class="edit-actions">
-            <button type="submit" class="btn btn-primary">Сохранить</button>
-            <a href="/servicemen" class="btn btn-secondary">Отмена</a>
-        </div>
-    </form>
+
+            <div class="field">
+                <label for="military_unit">Войсковая часть (номер) *</label>
+                <input type="text" id="military_unit" name="military_unit" required placeholder="В/Ч 12345">
+            </div>
+
+            <div class="field-row">
+                <div class="field">
+                    <label for="blood_type">Группа крови</label>
+                    <input type="text" id="blood_type" name="blood_type" placeholder="II (A) Rh+">
+                </div>
+                <div class="field">
+                    <label for="allergies">Аллергии / Особые отметки</label>
+                    <input type="text" id="allergies" name="allergies" placeholder="Аллергия на пенициллин">
+                </div>
+            </div>
+
+            <div class="edit-actions">
+                <button type="submit" class="btn btn-primary">Сохранить</button>
+                <a href="/servicemen" class="btn btn-secondary">Отмена</a>
+            </div>
+        </form>
+    </div>
 </div>
-</body>
-</html>
+{% endblock %}
