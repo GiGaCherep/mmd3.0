@@ -1,21 +1,12 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <title>Новая медзапись — Military Med Docs</title>
-    <link rel="stylesheet" href="/static/style.css">
-</head>
-<body>
-<div class="container-narrow">
-    <div class="topbar">
-        <h1>Новая медицинская запись</h1>
-        <a href="/medical/journals" class="btn btn-secondary">К журналам</a>
-    </div>
+{% extends "base.html" %}
 
-    {% if request.query_params.get('error') %}
-        <div class="alert alert-error">{{ request.query_params.get('error') }}</div>
-    {% endif %}
+{% block content %}
+<header class="main-header">
+    <h1>Новая медицинская запись</h1>
+    <a href="/medical/journals" class="btn btn-secondary">← К журналам</a>
+</header>
 
+<div class="container-narrow" style="padding: 0; max-width: 800px;">
     <form class="card" action="/medical/new" method="post">
         <div class="field">
             <label for="serviceman_id">Военнослужащий *</label>
@@ -137,7 +128,6 @@
         const serviceNumber = document.getElementById('qa_service_number').value.trim();
         const errorDiv = document.getElementById('modal-error');
 
-        // ФИО, Звание и Подразделение обязательны
         if (!fullName || !rank || !unit) {
             errorDiv.textContent = "Заполните обязательные поля (*)";
             errorDiv.classList.remove('hidden');
@@ -151,7 +141,7 @@
                 body: JSON.stringify({
                     full_name: fullName,
                     rank: rank,
-                    unit: unit, // <-- Передаем подразделение
+                    unit: unit,
                     service_number: serviceNumber 
                 })
             });
@@ -169,7 +159,6 @@
             const option = document.createElement('option');
             option.value = newSm.id;
             
-            // Формируем красивую строку для выпадающего списка
             const jeton = newSm.service_number ? newSm.service_number : 'без жетона';
             option.text = `${newSm.full_name} (${newSm.rank}, ${newSm.unit}, ${jeton})`;
             
@@ -183,5 +172,4 @@
         }
     }
 </script>
-</body>
-</html>
+{% endblock %}

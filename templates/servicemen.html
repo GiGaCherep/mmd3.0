@@ -1,32 +1,20 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <title>Военнослужащие — Military Med Docs</title>
-    <link rel="stylesheet" href="/static/style.css">
-</head>
-<body>
-<div class="container">
-    <div class="topbar">
-        <h1>База военнослужащих</h1>
-        <div class="user-info">
-            <a href="/servicemen/new" class="btn btn-primary">+ Добавить</a>
-            <a href="/dashboard" class="btn btn-secondary">На главную</a>
-        </div>
-    </div>
+{% extends "base.html" %}
 
-    {% if request.query_params.get('message') %}
-        <div class="alert alert-success">{{ request.query_params.get('message') }}</div>
-    {% endif %}
+{% block content %}
+<header class="main-header">
+    <h1>База военнослужащих</h1>
+    <a href="/servicemen/new" class="btn btn-primary">+ Добавить</a>
+</header>
 
-    <form action="/servicemen" method="get" class="search-form">
-        <input type="text" name="q" value="{{ q }}" placeholder="Поиск по ФИО, жетону, подразделению..." class="search-input">
-        <button type="submit" class="btn btn-primary">Найти</button>
-    </form>
+<form action="/servicemen" method="get" class="search-form">
+    <input type="text" name="q" value="{{ q }}" placeholder="Поиск по ФИО, жетону, подразделению..." class="search-input">
+    <button type="submit" class="btn btn-primary">Найти</button>
+</form>
 
-    {% if not servicemen %}
-        <div class="card"><p class="muted">Военнослужащие не найдены.</p></div>
-    {% else %}
+{% if not servicemen %}
+    <div class="card"><p class="muted">Военнослужащие не найдены.</p></div>
+{% else %}
+<div class="card" style="padding: 0; overflow: hidden;">
     <table>
         <thead>
             <tr>
@@ -48,14 +36,13 @@
                     </a>
                 </td>
                 <td>{{ sm.rank }}</td>
-                <td>{{ sm.service_number }}</td>
+                <td>{{ sm.service_number or '—' }}</td>
                 <td>{{ sm.unit }} ({{ sm.military_unit }})</td>
                 <td>{{ sm.blood_type or '—' }}</td>
             </tr>
             {% endfor %}
         </tbody>
     </table>
-    {% endif %}
 </div>
-</body>
-</html>
+{% endif %}
+{% endblock %}

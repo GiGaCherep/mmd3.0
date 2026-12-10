@@ -1,19 +1,12 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <title>Редактирование группы — Аптека</title>
-    <link rel="stylesheet" href="/static/style.css">
-</head>
-<body>
-<div class="container-narrow">
-    <div class="topbar">
-        <h1>Редактировать группу</h1>
-        <a href="/pharmacy/settings" class="btn btn-secondary">Отмена</a>
-    </div>
+{% extends "base.html" %}
 
-    {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+{% block content %}
+<header class="main-header">
+    <h1>Редактировать группу</h1>
+    <a href="/pharmacy/settings" class="btn btn-secondary">← Отмена</a>
+</header>
 
+<div class="container-narrow" style="padding: 0; max-width: 600px;">
     <form class="card" action="/pharmacy/settings/category/{{ cat.id }}/edit" method="post">
         <div class="field">
             <label for="name">Название группы *</label>
@@ -26,5 +19,4 @@
         </div>
     </form>
 </div>
-</body>
-</html>
+{% endblock %}

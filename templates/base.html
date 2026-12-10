@@ -5,28 +5,149 @@
     <title>{% block title %}{{ app_settings.get('part_name', 'МедСлужба') }}{% endblock %}</title>
     <link rel="icon" href="/favicon.ico">
     <link rel="stylesheet" href="/static/style.css">
+    <style>
+        /* Стили для блока с логотипом в сайдбаре */
+        .brand-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 15px;
+            background: #243442; /* Чуть темнее сайдбара для выделения */
+            margin: -20px -20px 20px -20px; /* Убираем отступы сайдбара */
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .brand-logo {
+            max-height: 40px;
+            border-radius: 4px;
+        }
+        .brand-text {
+            font-size: 1rem;
+            font-weight: bold;
+            margin: 0;
+            color: white;
+            line-height: 1.2;
+        }
+        .brand-subtext {
+            font-size: 0.75rem;
+            color: #8898aa;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+    </style>
 </head>
 <body>
-    <div class="container" style="margin-top: 20px;">
-        <div class="topbar">
-            <div style="display: flex; align-items: center; gap: 15px;">
-                {% if app_settings.get('logo_path') %}
-                    <img src="{{ app_settings.get('logo_path') }}" alt="Логотип" style="height: 40px;">
-                {% endif %}
-                <h1 style="margin: 0;">{{ app_settings.get('part_name', 'Воинская часть') }}</h1>
-            </div>
-            
-            {% if current_user %}
-            <div class="user-info">
-                <span style="font-weight: bold;">{{ current_user.username }} ({{ current_user.role.name }})</span>
-                <form action="/logout" method="POST" style="display:inline; margin: 0; margin-left: 10px;">
-                    <button type="submit" class="btn btn-danger btn-small">Выйти</button>
-                </form>
-            </div>
+<div class="layout">
+    <aside class="sidebar">
+        <!-- БЛОК ЛОГОТИПА И НАЗВАНИЯ -->
+        <div class="brand-header">
+            {% if app_settings.get('logo_path') %}
+                <img src="{{ app_settings.get('logo_path') }}" alt="Логотип" class="brand-logo">
+            {% else %}
+                <img src="/static/favicon.ico" alt="Иконка" class="brand-logo" style="background:white; padding: 5px;">
             {% endif %}
+            <div>
+                <h2 class="brand-text">{{ app_settings.get('part_name', 'Воинская часть') }}</h2>
+                <div class="brand-subtext">Military Med Docs</div>
+            </div>
         </div>
+
+        <nav class="sidebar-nav">
+            <!-- Блок 1: Документы -->
+            <div class="sidebar-group-title">Документооборот</div>
+            <a href="/dashboard" class="sidebar-link {% if request.url.path == '/dashboard' %}active{% endif %}">
+                <span class="icon">📋</span> Документы
+            </a>
+            <a href="/documents/new" class="sidebar-link {% if request.url.path == '/documents/new' %}active{% endif %}">
+                <span class="icon">➕</span> Новый документ
+            </a>
+
+            <!-- Блок 2: Военнослужащие -->
+            <div class="sidebar-group-title">Личный состав</div>
+            <a href="/servicemen" class="sidebar-link {% if request.url.path.startswith('/servicemen') %}active{% endif %}">
+                <span class="icon">👥</span> База военнослужащих
+            </a>
+
+            <!-- Блок 3: Медицина -->
+            <div class="sidebar-group-title">Медицина</div>
+            <a href="/medical/new" class="sidebar-link {% if request.url.path == '/medical/new' %}active{% endif %}">
+                <span class="icon">🩺</span> Медзапись
+            </a>
+            <a href="/medical/journals" class="sidebar-link {% if request.url.path.startswith('/medical/journals') %}active{% endif %}">
+                <span class="icon">📖</span> Журналы учёта
+            </a>
+
+            <!-- Блок 4: Аптека -->
+            <div class="sidebar-group-title">Аптека</div>
+            <a href="/pharmacy" class="sidebar-link {% if request.url.path == '/pharmacy' or request.url.path.startswith('/pharmacy/') and not request.url.path.startswith('/pharmacy/settings') and not request.url.path.startswith('/pharmacy/ai-search') %}active{% endif %}">
+                <span class="icon">💊</span> Реестр и склад
+            </a>
+            {% if current_user and current_user.role.name == 'admin' %}
+            <a href="/pharmacy/settings" class="sidebar-link {% if request.url.path.startswith('/pharmacy/settings') %}active{% endif %}">
+                <span class="icon">⚙️</span> Настройки склада
+            </a>
+            {% endif %}
+            <a href="/pharmacy/ai-search" class="sidebar-link {% if request.url.path == '/pharmacy/ai-search' %}active{% endif %}">
+                <span class="icon">🔍</span> Подбор лечения
+            </a>
+
+            <!-- Блок 5: Отчеты -->
+            <div class="sidebar-group-title">Аналитика</div>
+            <a href="/reports" class="sidebar-link {% if request.url.path.startswith('/reports') %}active{% endif %}">
+                <span class="icon">📈</span> Отчёты
+            </a>
+
+            <!-- Блок 6: Уведомления -->
+            <div class="sidebar-group-title">Система</div>
+            <a href="/notifications" class="sidebar-link {% if request.url.path == '/notifications' %}active{% endif %}">
+                <span class="icon">🔔</span> Уведомления
+            </a>
+            
+            {% if current_user and current_user.role.name == 'admin' %}
+                <!-- Блок 7: Администрирование -->
+                <div class="sidebar-group-title">Администрирование</div>
+                <a href="/admin/settings" class="sidebar-link {% if request.url.path == '/admin/settings' %}active{% endif %}">
+                    <span class="icon">🖼️</span> Настройки интерфейса
+                </a>
+                <a href="/admin/structure" class="sidebar-link {% if request.url.path == '/admin/structure' %}active{% endif %}">
+                    <span class="icon">🏢</span> Структура частей
+                </a>
+                <a href="/admin/users" class="sidebar-link {% if request.url.path.startswith('/admin/users') %}active{% endif %}">
+                    <span class="icon">👤</span> Пользователи
+                </a>
+                <a href="/admin/audit" class="sidebar-link {% if request.url.path == '/admin/audit' %}active{% endif %}">
+                    <span class="icon">📜</span> Аудит
+                </a>
+            {% endif %}
+        </nav>
         
+        <div class="sidebar-footer">
+            {% if current_user %}
+                <div style="margin-bottom: 15px; font-size: 0.85rem; text-align: center; color: #cfd8e3;">
+                    <strong>{{ current_user.username }}</strong> <br> 
+                    <span style="opacity: 0.6; font-size: 0.75rem;">{{ current_user.role.name }}</span>
+                </div>
+            {% endif %}
+            <form action="/logout" method="post">
+                <button type="submit" class="sidebar-logout">🚪 Выйти</button>
+            </form>
+        </div>
+    </aside>
+
+    <!-- ОСНОВНОЙ КОНТЕНТ -->
+    <main class="main-content">
+        <!-- Автоматический вывод уведомлений об успехе/ошибке -->
+        {% if message %}<div class="alert alert-success">{{ message }}</div>{% endif %}
+        {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+        {% if request.query_params.get('message') %}
+            <div class="alert alert-success">{{ request.query_params.get('message') }}</div>
+        {% endif %}
+        {% if request.query_params.get('error') %}
+            <div class="alert alert-error">{{ request.query_params.get('error') }}</div>
+        {% endif %}
+
+        <!-- Сюда вставляется содержимое конкретной страницы -->
         {% block content %}{% endblock %}
-    </div>
+    </main>
+</div>
 </body>
 </html>

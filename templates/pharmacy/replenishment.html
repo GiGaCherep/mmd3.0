@@ -1,54 +1,44 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <title>Требуют пополнения — Military Med Docs</title>
-    <link rel="stylesheet" href="/static/style.css">
-</head>
-<body>
-<div class="container">
-    <div class="topbar">
-        <h1>⚠️ Требуют пополнения</h1>
-        <div class="user-info">
-            <a href="/pharmacy" class="btn btn-secondary">← Назад в аптеку</a>
-        </div>
-    </div>
+{% extends "base.html" %}
 
-    {% if not report_data %}
-        <div class="alert alert-success">Отлично! Все препараты в достаточном количестве.</div>
-    {% endif %}
+{% block content %}
+<header class="main-header">
+    <h1>⚠️ Требуют пополнения</h1>
+    <a href="/pharmacy" class="btn btn-secondary">← Назад в аптеку</a>
+</header>
 
-    {% for group in report_data %}
-    <div class="card" style="margin-bottom: 2rem; border-left: 4px solid #dc3545;">
-        <h2 style="color: #dc3545; margin-top: 0;">{{ group.name }}</h2>
-        <table>
-            <thead>
-                <tr>
-                    <th>Препарат</th>
-                    <th>Форма / Дозировка</th>
-                    <th style="text-align: center;">Остаток</th>
-                    <th style="text-align: center;">Мин. запас</th>
-                    <th>Действие</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for med in group.meds %}
-                <tr>
-                    <td class="fw-bold"><strong>{{ med.name }}</strong></td>
-                    <td>{{ med.form or '' }} {{ med.dosage or '' }}</td>
-                    <td style="text-align: center;">
-                        <span class="badge badge-danger">{{ med.current_stock }} шт.</span>
-                    </td>
-                    <td style="text-align: center;">{{ med.min_stock }} шт.</td>
-                    <td>
-                        <a href="/pharmacy/{{ med.id }}" class="btn btn-primary btn-small">Открыть</a>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-    {% endfor %}
+{% if not report_data %}
+    <div class="alert alert-success">Отлично! Все препараты в достаточном количестве.</div>
+{% endif %}
+
+{% for group in report_data %}
+<div class="card" style="margin-bottom: 2rem; border-left: 4px solid #dc3545;">
+    <h2 style="color: #dc3545; margin-top: 0;">{{ group.name }}</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Препарат</th>
+                <th>Форма / Дозировка</th>
+                <th style="text-align: center;">Остаток</th>
+                <th style="text-align: center;">Мин. запас</th>
+                <th>Действие</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for med in group.meds %}
+            <tr>
+                <td><strong>{{ med.name }}</strong></td>
+                <td>{{ med.form or '' }} {{ med.dosage or '' }}</td>
+                <td style="text-align: center;">
+                    <span class="badge badge-danger">{{ med.current_stock }} шт.</span>
+                </td>
+                <td style="text-align: center;">{{ med.min_stock }} шт.</td>
+                <td>
+                    <a href="/pharmacy/{{ med.id }}" class="btn btn-primary btn-small">Открыть</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
 </div>
-</body>
-</html>
+{% endfor %}
+{% endblock %}

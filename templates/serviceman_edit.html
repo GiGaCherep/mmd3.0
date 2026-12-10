@@ -1,92 +1,81 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="container" style="margin-top: 20px;">
-    <div class="topbar">
-        <h1>Редактирование данных: {{ sm.full_name }}</h1>
-        <div class="user-info">
-            <a href="/servicemen/{{ sm.id }}" class="btn btn-secondary">← К карточке</a>
+<header class="main-header">
+    <h1>Редактирование данных: {{ sm.full_name }}</h1>
+    <a href="/servicemen/{{ sm.id }}" class="btn btn-secondary">← К карточке</a>
+</header>
+
+<div class="card" style="max-width: 800px;">
+    <form method="POST" action="/servicemen/{{ sm.id }}/edit">
+        
+        <div class="field-row">
+            <div class="field">
+                <label for="full_name">ФИО *</label>
+                <input type="text" id="full_name" name="full_name" value="{{ sm.full_name }}" required>
+            </div>
+            <div class="field">
+                <label for="rank">Воинское звание *</label>
+                <input type="text" id="rank" name="rank" value="{{ sm.rank }}" required>
+            </div>
         </div>
-    </div>
 
-    {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
-
-    <div class="card" style="max-width: 800px;">
-        <form method="POST" action="/servicemen/{{ sm.id }}/edit">
-            
-            <div class="field-row">
-                <div class="field">
-                    <label for="full_name">ФИО *</label>
-                    <input type="text" id="full_name" name="full_name" value="{{ sm.full_name }}" required>
-                </div>
-                <div class="field">
-                    <label for="rank">Воинское звание *</label>
-                    <input type="text" id="rank" name="rank" value="{{ sm.rank }}" required>
-                </div>
-            </div>
-
-            <div class="field-row">
-                <div class="field">
-                    <label for="service_number">Номер жетона (Личный номер)</label>
-                    <input type="text" id="service_number" name="service_number" value="{{ sm.service_number or '' }}">
-                </div>
-                <div class="field">
-                    <label for="callsign">Позывной</label>
-                    <input type="text" id="callsign" name="callsign" value="{{ sm.callsign or '' }}">
-                </div>
-            </div>
-
-            <!-- Блок выбора подразделения -->
+        <div class="field-row">
             <div class="field">
-                <label for="unit_id">Подразделение (Структура)</label>
-                <div style="display: flex; gap: 10px; align-items: center;">
-                    <select id="unit_id" name="unit_id" style="flex: 1;">
-                        <option value="">--- Не указано (вне структуры) ---</option>
-                        {% for u in units %}
-                            <!-- Проверяем, совпадает ли ID, чтобы выбрать нужный пункт -->
-                            <option value="{{ u.id }}" {% if sm.unit_id == u.id %}selected{% endif %}>
-                                {{ u.name }} 
-                                {% if u.unit_type == 'division' %}(Дивизия)
-                                {% elif u.unit_type == 'regiment' %}(Полк)
-                                {% elif u.unit_type == 'company' %}(Рота)
-                                {% elif u.unit_type == 'medpoint' %}(Медпункт)
-                                {% endif %}
-                            </option>
-                        {% endfor %}
-                    </select>
-                    
-                    <a href="/admin/structure" target="_blank" class="btn btn-secondary" title="Откроется в новой вкладке">
-                        ⚙️ Структура
-                    </a>
-                </div>
+                <label for="service_number">Номер жетона (Личный номер)</label>
+                <input type="text" id="service_number" name="service_number" value="{{ sm.service_number or '' }}">
             </div>
-
             <div class="field">
-                <label for="military_unit">Войсковая часть (номер) *</label>
-                <input type="text" id="military_unit" name="military_unit" value="{{ sm.military_unit }}" required>
+                <label for="callsign">Позывной</label>
+                <input type="text" id="callsign" name="callsign" value="{{ sm.callsign or '' }}">
             </div>
+        </div>
 
-            <div class="field-row">
-                <div class="field">
-                    <label for="blood_type">Группа крови</label>
-                    <input type="text" id="blood_type" name="blood_type" value="{{ sm.blood_type or '' }}">
-                </div>
-                <div class="field">
-                    <label for="allergies">Аллергии / Особые отметки</label>
-                    <input type="text" id="allergies" name="allergies" value="{{ sm.allergies or '' }}">
-                </div>
+        <div class="field">
+            <label for="unit_id">Подразделение (Структура)</label>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <select id="unit_id" name="unit_id" style="flex: 1;">
+                    <option value="">--- Не указано (вне структуры) ---</option>
+                    {% for u in units %}
+                        <option value="{{ u.id }}" {% if sm.unit_id == u.id %}selected{% endif %}>
+                            {{ u.name }} 
+                            {% if u.unit_type == 'division' %}(Дивизия)
+                            {% elif u.unit_type == 'regiment' %}(Полк)
+                            {% elif u.unit_type == 'company' %}(Рота)
+                            {% elif u.unit_type == 'medpoint' %}(Медпункт)
+                            {% endif %}
+                        </option>
+                    {% endfor %}
+                </select>
+                <a href="/admin/structure" target="_blank" class="btn btn-secondary" title="Откроется в новой вкладке">⚙️ Структура</a>
             </div>
+        </div>
 
-            <div class="field" style="display: flex; align-items: center; gap: 10px; margin-top: 1rem;">
-                <input type="checkbox" id="is_active" name="is_active" value="1" {% if sm.is_active %}checked{% endif %} style="width: 20px; height: 20px;">
-                <label for="is_active" style="margin: 0; font-weight: normal;">Военнослужащий активен (не уволен)</label>
-            </div>
+        <div class="field">
+            <label for="military_unit">Войсковая часть (номер) *</label>
+            <input type="text" id="military_unit" name="military_unit" value="{{ sm.military_unit }}" required>
+        </div>
 
-            <div class="edit-actions">
-                <button type="submit" class="btn btn-primary">Сохранить изменения</button>
-                <a href="/servicemen/{{ sm.id }}" class="btn btn-secondary">Отмена</a>
+        <div class="field-row">
+            <div class="field">
+                <label for="blood_type">Группа крови</label>
+                <input type="text" id="blood_type" name="blood_type" value="{{ sm.blood_type or '' }}">
             </div>
-        </form>
-    </div>
+            <div class="field">
+                <label for="allergies">Аллергии / Особые отметки</label>
+                <input type="text" id="allergies" name="allergies" value="{{ sm.allergies or '' }}">
+            </div>
+        </div>
+
+        <div class="field" style="display: flex; align-items: center; gap: 10px; margin-top: 1rem;">
+            <input type="checkbox" id="is_active" name="is_active" value="1" {% if sm.is_active %}checked{% endif %} style="width: 20px; height: 20px;">
+            <label for="is_active" style="margin: 0; font-weight: normal;">Военнослужащий активен (не уволен)</label>
+        </div>
+
+        <div class="edit-actions">
+            <button type="submit" class="btn btn-primary">Сохранить изменения</button>
+            <a href="/servicemen/{{ sm.id }}" class="btn btn-secondary">Отмена</a>
+        </div>
+    </form>
 </div>
 {% endblock %}

@@ -1,32 +1,14 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <title>Администрирование пользователей</title>
-    <link rel="stylesheet" href="/static/style.css">
-</head>
-<body>
-<div class="container">
-    <div class="topbar">
-        <div>
-            <h1>Управление учётными записями</h1>
-            <p class="muted">Система медицинского документооборота</p>
-        </div>
-        <div class="user-info">
-            <span>Вы вошли как <strong>{{ current_user.username }}</strong> ({{ current_user.role.name }})</span>
-            <a href="/dashboard" class="btn btn-secondary">На главную</a>
-            <form action="/logout" method="post" class="inline-form">
-                <button class="btn btn-secondary" type="submit">Выйти</button>
-            </form>
-        </div>
-    </div>
+{% extends "base.html" %}
 
-    {% if message %}<div class="alert alert-success">{{ message }}</div>{% endif %}
-    {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+{% block content %}
+<header class="main-header">
+    <h1>Управление учётными записями</h1>
+</header>
 
-    <h2>Добавить пользователя</h2>
-    <form class="create-form" action="/admin/users" method="post">
-        <div class="row">
+<h2>Добавить пользователя</h2>
+<div class="card" style="margin-bottom: 2rem;">
+    <form action="/admin/users" method="post">
+        <div class="field-row">
             <div class="field">
                 <label for="username">Логин</label>
                 <input type="text" id="username" name="username" required minlength="3" maxlength="32" placeholder="Например, doctor_ivanov">
@@ -43,19 +25,21 @@
                     {% endfor %}
                 </select>
             </div>
-            <div class="field" style="flex: 0 0 auto;">
-                <label class="checkbox-row">
+            <div class="field" style="flex: 0 0 auto; display: flex; align-items: center;">
+                <label class="checkbox-row" style="margin: 0;">
                     <input type="checkbox" name="is_active" value="1" checked> Активен
                 </label>
             </div>
-            <div class="field" style="flex: 0 0 auto;">
-                <button type="submit" class="btn btn-primary">Создать</button>
-            </div>
+        </div>
+        <div class="edit-actions">
+            <button type="submit" class="btn btn-primary">Создать пользователя</button>
         </div>
     </form>
+</div>
 
-    <h2>Список пользователей ({{ users|length }})</h2>
-    {% if users %}
+<h2>Список пользователей ({{ users|length }})</h2>
+{% if users %}
+<div class="card" style="padding: 0; overflow: hidden;">
     <table>
         <thead>
             <tr>
@@ -86,17 +70,17 @@
                         {% if u.id == current_user.id %}
                             <span class="muted">это вы</span>
                         {% else %}
-                            <a href="/admin/users/{{ u.id }}/edit" class="btn btn-secondary">Изменить</a>
+                            <a href="/admin/users/{{ u.id }}/edit" class="btn btn-secondary btn-small">Изменить</a>
                             {% if u.is_active %}
                                 <form action="/admin/users/{{ u.id }}/deactivate" method="post" class="inline-form" onsubmit="return confirm('Деактивировать пользователя {{ u.username }}?');">
-                                    <button type="submit" class="btn btn-danger">Деактивировать</button>
+                                    <button type="submit" class="btn btn-danger btn-small">Деактивировать</button>
                                 </form>
                             {% else %}
                                 <form action="/admin/users/{{ u.id }}/activate" method="post" class="inline-form">
-                                    <button type="submit" class="btn btn-primary">Активировать</button>
+                                    <button type="submit" class="btn btn-primary btn-small">Активировать</button>
                                 </form>
                             {% endif %}
-                            <button type="button" class="btn btn-danger"
+                            <button type="button" class="btn btn-danger btn-small"
                                     onclick="openDeleteModal('{{ u.id }}', '{{ u.username }}')">
                                 Удалить
                             </button>
@@ -107,10 +91,10 @@
             {% endfor %}
         </tbody>
     </table>
-    {% else %}
-        <p class="muted">Пользователей нет.</p>
-    {% endif %}
 </div>
+{% else %}
+    <p class="muted">Пользователей нет.</p>
+{% endif %}
 
 <!-- Модальное окно удаления -->
 <div id="delete-modal" class="modal-backdrop" style="display:none;">
@@ -147,5 +131,4 @@
         document.getElementById('delete-modal').style.display = 'none';
     }
 </script>
-</body>
-</html>
+{% endblock %}

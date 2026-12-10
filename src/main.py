@@ -70,10 +70,33 @@ app.include_router(api.router)
 if __name__ == "__main__":
     import uvicorn
     import webbrowser
+    import socket
     from threading import Timer
 
     # Инициализируем БД перед запуском
     init_app()
+
+    def get_local_ip():
+        """Получает локальный IP-адрес компьютера в сети."""
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            # Не устанавливает реальное соединение, но заставляет ОС выбрать правильный интерфейс
+            s.connect(('8.8.8.8', 80))
+            ip = s.getsockname()[0]
+        except Exception:
+            ip = '127.0.0.1'
+        finally:
+            s.close()
+        return ip
+
+    local_ip = get_local_ip()
+
+    print("\n" + "="*50)
+    print("СЕРВЕР ЗАПУЩЕН!")
+    print(f"Локальный доступ (на этом ПК): http://127.0.0.1:8000")
+    print(f"Доступ по локальной сети:      http://{local_ip}:8000")
+    print("="*50 + "\n")
+    print("Для остановки нажмите Ctrl+C\n")
 
     def open_browser():
         webbrowser.open_new("http://127.0.0.1:8000")
@@ -81,5 +104,5 @@ if __name__ == "__main__":
     # Таймер откроет браузер через 2 секунды после старта сервера
     Timer(2, open_browser).start()
     
-    # Запускаем сервер
-    uvicorn.run(app, host="127.0.0.1", port=8000)
+    # ВАЖНО: host="0.0.0.0" разрешает подключения из сети
+    uvicorn.run(app, host="0.0.0.0", port=8000)

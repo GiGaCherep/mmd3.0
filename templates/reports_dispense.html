@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block content %}
+<header class="main-header">
+    <h1>Ведомость выдачи медикаментов</h1>
+    <a href="/reports" class="btn btn-secondary">← К отчётам</a>
+</header>
+
+<div class="card" style="margin-bottom: 2rem;">
+    <form action="/reports/dispense" method="get" style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end;">
+        <div class="field" style="margin: 0; flex: 2; min-width: 200px;">
+            <label for="med_id">Препарат</label>
+            <select id="med_id" name="med_id">
+                <option value="">Все препараты</option>
+                {% for med in medications %}
+                    <option value="{{ med.id }}" {% if selected_med == med.id|string %}selected{% endif %}>{{ med.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="field" style="margin: 0; flex: 1; min-width: 150px;">
+            <label for="start_date">С даты</label>
+            <input type="date" id="start_date" name="start_date" value="{{ start_date }}">
+        </div>
+        <div class="field" style="margin: 0; flex: 1; min-width: 150px;">
+            <label for="end_date">По дату</label>
+            <input type="date" id="end_date" name="end_date" value="{{ end_date }}">
+        </div>
+        <div style="display: flex; gap: 10px;">
+            <button type="submit" class="btn btn-primary">Показать</button>
+            <a href="/reports/dispense/export?med_id={{ selected_med }}&start_date={{ start_date }}&end_date={{ end_date }}" class="btn btn-danger">📄 Скачать PDF</a>
+        </div>
+    </form>
+</div>
+
+<div class="card" style="padding: 0; overflow: hidden;">
+    {% if not transactions %}
+        <p class="muted" style="padding: 2rem; text-align: center;">За выбранный период выдача не производилась.</p>
+    {% else %}
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 50px;">№</th>
+                <th>Дата</th>
+                <th>Военнослужащий</th>
+                <th>Подразделение</th>
+                <th>Препарат</th>
+                <th>Кол-во</th>
+                <th>Основание</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for t in transactions %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ t.created_at.strftime('%d.%m.%Y') }}</td>
+                <td>
+                    {% if t.serviceman %}
+                        <a href="/servicemen/{{ t.serviceman.id }}" class="username-link">{{ t.serviceman.full_name }}</a>
+                        <br><span class="muted">{{ t.serviceman.rank }}</span>
+                    {% else %}
+                        —
+                    {% endif %}
+                </td>
+                <td>
+                    {% if t.serviceman %}
+                        {{ t.serviceman.unit }}
+                    {% else %}
+                        —
+                    {% endif %}
+                </td>
+                <td>{{ t.medication.name }}</td>
+                <td><span class="text-danger">{{ abs(t.amount) }} {{ t.medication.form or 'шт.' }}</span></td>
+                <td>{{ t.reason }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,17 +1,12 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <title>Подбор лечения — Military Med Docs</title>
-    <link rel="stylesheet" href="/static/style.css">
-</head>
-<body>
-<div class="container-narrow">
-    <div class="topbar">
-        <h1>Подбор лечения по симптомам</h1>
-        <a href="/pharmacy" class="btn btn-secondary">В аптеку</a>
-    </div>
+{% extends "base.html" %}
 
+{% block content %}
+<header class="main-header">
+    <h1>Подбор лечения по симптомам</h1>
+    <a href="/pharmacy" class="btn btn-secondary">← В аптеку</a>
+</header>
+
+<div class="container-narrow" style="padding: 0;">
     <form class="card" action="/pharmacy/ai-search" method="post" style="margin-bottom: 1.5rem;">
         <div class="field">
             <label>Опишите жалобы или симптомы *</label>
@@ -63,5 +58,4 @@
     </div>
     {% endif %}
 </div>
-</body>
-</html>
+{% endblock %}
