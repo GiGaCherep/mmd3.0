@@ -44,8 +44,9 @@
         <label for="end_date">Дата по:</label>
         <input type="date" id="end_date" name="end_date" value="{{ end_date }}">
     </div>
-    <div style="display: flex; gap: 10px; align-items: flex-end;">
+    <div style="display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap;">
         <button type="submit" class="btn btn-primary">Применить фильтр</button>
+        <a href="/reports/print?report_type={{ report_type }}&start_date={{ start_date }}&end_date={{ end_date }}" target="_blank" class="btn btn-secondary">🖨️ Печать отчета</a>
         {% if start_date or end_date or report_type != 'all' %}
             <a href="/reports" class="btn btn-secondary">Сбросить</a>
         {% endif %}

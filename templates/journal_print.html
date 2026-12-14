@@ -1,0 +1,56 @@
+{% extends "print_base.html" %}
+{% block content %}
+<h1>{{ title }}</h1>
+
+{% if not records %}
+<p>Записей нет.</p>
+{% else %}
+<table>
+    <thead>
+        {% if journal_type == 'outpatient' %}
+        <tr><th>№</th><th>Дата</th><th>Военнослужащий</th><th>Диагноз</th><th>Лечение</th><th>Исход</th><th>Врач</th></tr>
+        {% elif journal_type == 'infection' %}
+        <tr><th>№</th><th>Дата</th><th>Военнослужащий</th><th>Диагноз</th><th>Изоляция</th><th>Врач</th></tr>
+        {% elif journal_type == 'outside' %}
+        <tr><th>№</th><th>Дата</th><th>Военнослужащий</th><th>Диагноз</th><th>Помощь</th><th>Исход</th><th>Врач</th></tr>
+        {% else %}
+        <tr><th>№</th><th>Дата</th><th>Военнослужащий</th><th>Диагноз</th><th>Помощь</th><th>Врач</th></tr>
+        {% endif %}
+    </thead>
+    <tbody>
+        {% for r in records %}
+        <tr>
+            <td>{{ loop.index }}</td>
+            <td>
+                {% if journal_type == 'outpatient' %}
+                    {{ r.visit_date.strftime('%d.%m.%Y') }}
+                {% else %}
+                    {{ r.created_at.strftime('%d.%m.%Y %H:%M') }}
+                {% endif %}
+            </td>
+            <td>{{ r.serviceman.full_name }}<br><small>{{ r.serviceman.rank }}, {{ r.serviceman.unit }}</small></td>
+            <td>{{ r.diagnosis }}<br><small>{{ r.icd_code or '' }}</small></td>
+            {% if journal_type == 'outpatient' %}
+            <td>{{ r.treatment or '—' }}</td>
+            <td>{{ r.outcome or '—' }}</td>
+            {% elif journal_type == 'infection' %}
+            <td>Изолирован</td>
+            {% elif journal_type == 'outside' %}
+            <td>{{ r.treatment or '—' }}</td>
+            <td>{{ r.outcome or '—' }}</td>
+            {% else %}
+            <td>{{ r.treatment or '—' }}</td>
+            {% endif %}
+            <td>{{ r.doctor.username }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endif %}
+
+<div class="signature-block">
+    <div>
+        <p>Начальник медицинской службы _________________ / _________________ /</p>
+    </div>
+</div>
+{% endblock %}

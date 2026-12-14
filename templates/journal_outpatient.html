@@ -3,8 +3,9 @@
 {% block content %}
 <header class="main-header">
     <h1>Журнал амбулаторных больных</h1>
-    <div style="display: flex; gap: 10px;">
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
         <a href="/medical/journals/outpatient/new" class="btn btn-primary">+ Новая запись</a>
+        <a href="/medical/journals/outpatient/print" target="_blank" class="btn btn-secondary">🖨️ Печать журнала</a>
         <a href="/medical/journals" class="btn btn-secondary">← К журналам</a>
     </div>
 </header>
@@ -23,6 +24,7 @@
                 <th>Лечение</th>
                 <th>Исход</th>
                 <th>Врач</th>
+                <th>План лечения</th>
                 <th style="width: 100px;">Действия</th>
             </tr>
         </thead>
@@ -45,6 +47,13 @@
                 <td>
                     <a href="/medical/journals/outpatient/{{ r.id }}/edit" class="btn btn-secondary btn-small">Изменить</a>
                 </td>
+                <td>
+                   {% if r.treatment and 'CDSS' in r.treatment %}
+                  <span class="badge badge-success">Есть план CDSS</span>
+               {% else %}
+                   {{ r.treatment or '—' }}
+                {% endif %}
+            </td>
             </tr>
             {% endfor %}
         </tbody>

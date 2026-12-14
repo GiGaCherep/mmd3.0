@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block content %}
+<header class="main-header">
+    <h1>Резервное копирование</h1>
+</header>
+
+<div class="card" style="margin-bottom: 2rem;">
+    <h2 style="margin-top: 0;">Экспорт данных</h2>
+    <p>Скачайте полную копию базы данных (включая документы, пользователей, аптеку и историю).</p>
+    <a href="/admin/backup/export" class="btn btn-primary">📥 Скачать резервную копию (JSON)</a>
+</div>
+
+<div class="card" style="border-left: 4px solid #b00020;">
+    <h2 style="margin-top: 0; color: #b00020;">Восстановление из копии</h2>
+    <p><strong>Внимание!</strong> Это действие полностью удалит все текущие данные и заменит их данными из файла. Используйте с осторожностью.</p>
+    
+    <form action="/admin/backup/import" method="post" enctype="multipart/form-data" onsubmit="return confirm('ВЫ УВЕРЕНЫ? Все текущие данные будут удалены!');">
+        <div class="field">
+            <label for="file">Файл резервной копии (.json) *</label>
+            <input type="file" id="file" name="file" accept=".json" required>
+        </div>
+        
+        <div class="field">
+            <label for="confirm">Для подтверждения введите слово <strong>ВОССТАНОВИТЬ</strong> *</label>
+            <input type="text" id="confirm" name="confirm" required autocomplete="off">
+        </div>
+        
+        <button type="submit" class="btn btn-danger">Начать восстановление</button>
+    </form>
+</div>
+
+<div class="card" style="margin-top: 2rem;">
+    <h2 style="margin-top: 0;">Статистика базы данных</h2>
+    <table>
+        <thead>
+            <tr><th>Таблица</th><th>Количество записей</th></tr>
+        </thead>
+        <tbody>
+            {% for table_name, count in stats.items() %}
+            <tr>
+                <td>{{ table_name }}</td>
+                <td>{{ count }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

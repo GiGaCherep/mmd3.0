@@ -1,0 +1,34 @@
+{% extends "print_base.html" %}
+{% block content %}
+<h1>Ведомость выдачи медикаментов</h1>
+<p style="text-align: center;">Препарат: <strong>{{ med_name }}</strong> | Период: {{ date_range }}</p>
+
+{% if transactions %}
+<table>
+    <thead>
+        <tr><th>№</th><th>Дата</th><th>ФИО, звание</th><th>Подразделение</th><th>Кол-во</th><th>Подпись</th></tr>
+    </thead>
+    <tbody>
+        {% for t in transactions %}
+        <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ t.created_at.strftime('%d.%m.%Y') }}</td>
+            <td>{{ t.serviceman.full_name if t.serviceman else '—' }}, {{ t.serviceman.rank if t.serviceman else '' }}</td>
+            <td>{{ t.serviceman.unit if t.serviceman else '—' }}</td>
+            <td>{{ abs(t.amount) }} {{ t.medication.form or 'шт.' }}</td>
+            <td style="width: 100px;">___________</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>За выбранный период выдача не производилась.</p>
+{% endif %}
+
+<div class="signature-block">
+    <div>
+        <p>Начальник медицинской службы _________________ / _________________ /</p>
+        <p>Командир подразделения _________________ / _________________ /</p>
+    </div>
+</div>
+{% endblock %}

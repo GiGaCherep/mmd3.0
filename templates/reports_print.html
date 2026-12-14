@@ -1,0 +1,75 @@
+{% extends "print_base.html" %}
+{% block content %}
+<h1>Сводный отчет ({{ date_range }})</h1>
+
+{% if report_type in ['all', 'outpatient'] %}
+    <h2>Амбулаторный приём ({{ outpatients|length }})</h2>
+    {% if outpatients %}
+    <table>
+        <thead><tr><th>№</th><th>Дата</th><th>Военнослужащий</th><th>Диагноз</th><th>Исход</th><th>Врач</th></tr></thead>
+        <tbody>
+            {% for r in outpatients %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ r.visit_date.strftime('%d.%m.%Y') }}</td>
+                <td>{{ r.serviceman.full_name }}</td>
+                <td>{{ r.diagnosis }}</td>
+                <td>{{ r.outcome or '—' }}</td>
+                <td>{{ r.doctor.username }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}<p>Нет данных.</p>{% endif %}
+{% endif %}
+
+{% if report_type in ['all', 'medical'] %}
+    <h2>Медицинские записи ({{ medicals|length }})</h2>
+    {% if medicals %}
+    <table>
+        <thead><tr><th>№</th><th>Дата</th><th>Военнослужащий</th><th>Тип</th><th>Диагноз</th><th>Помощь</th><th>Врач</th></tr></thead>
+        <tbody>
+            {% for r in medicals %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ r.created_at.strftime('%d.%m.%Y') }}</td>
+                <td>{{ r.serviceman.full_name }}</td>
+                <td>{{ r.record_type }}</td>
+                <td>{{ r.diagnosis }}</td>
+                <td>{{ r.treatment or '—' }}</td>
+                <td>{{ r.doctor.username }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}<p>Нет данных.</p>{% endif %}
+{% endif %}
+
+{% if report_type in ['all', 'meds'] %}
+    <h2>Выдача медикаментов ({{ meds|length }})</h2>
+    {% if meds %}
+    <table>
+        <thead><tr><th>№</th><th>Дата</th><th>Препарат</th><th>Кому</th><th>Кол-во</th><th>Причина</th></tr></thead>
+        <tbody>
+            {% for t in meds %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ t.created_at.strftime('%d.%m.%Y') }}</td>
+                <td>{{ t.medication.name }}</td>
+                <td>{{ t.serviceman.full_name if t.serviceman else '—' }}</td>
+                <td>{{ t.amount }} шт.</td>
+                <td>{{ t.reason }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}<p>Нет данных.</p>{% endif %}
+{% endif %}
+
+<div class="signature-block">
+    <div>
+        <p>Начальник медицинской службы _________________ / _________________ /</p>
+        <p>"___" ____________ 20___ г.</p>
+    </div>
+</div>
+{% endblock %}

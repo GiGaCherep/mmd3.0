@@ -72,6 +72,9 @@
             <a href="/medical/new" class="sidebar-link {% if request.url.path == '/medical/new' %}active{% endif %}">
                 <span class="icon">🩺</span> Медзапись
             </a>
+            <a href="/cdss" class="sidebar-link {% if request.url.path.startswith('/cdss') %}active{% endif %}">
+                 <span class="icon">🤖</span> Подбор лечения
+            </a>
             <a href="/medical/journals" class="sidebar-link {% if request.url.path.startswith('/medical/journals') %}active{% endif %}">
                 <span class="icon">📖</span> Журналы учёта
             </a>
@@ -102,6 +105,27 @@
                 <span class="icon">🔔</span> Уведомления
             </a>
             
+            <!-- Блок Аналитика (замените старую ссылку на Отчеты) -->
+            <div class="sidebar-group-title">Аналитика</div>
+            <a href="/analytics" class="sidebar-link {% if request.url.path == '/analytics' %}active{% endif %}">
+                <span class="icon">📊</span> Дашборд статистики
+            </a>
+            <a href="/reports" class="sidebar-link {% if request.url.path.startswith('/reports') %}active{% endif %}">
+                <span class="icon">📈</span> Текстовые отчёты
+            </a>
+
+            <!-- ... -->
+            
+            <div class="sidebar-group-title">Система</div>
+            <a href="/notifications" class="sidebar-link {% if request.url.path == '/notifications' %}active{% endif %}">
+                <span class="icon">🔔</span> Уведомления
+            </a>
+            
+            <!-- ДОБАВИТЬ ЭТУ ССЫЛКУ -->
+            <a href="/profile" class="sidebar-link {% if request.url.path == '/profile' %}active{% endif %}">
+                <span class="icon">👤</span> Мой профиль
+            </a>
+
             {% if current_user and current_user.role.name == 'admin' %}
                 <!-- Блок 7: Администрирование -->
                 <div class="sidebar-group-title">Администрирование</div>

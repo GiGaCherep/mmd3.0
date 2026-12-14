@@ -5,7 +5,7 @@ from sqlalchemy import or_
 
 from database import get_db
 from dependencies import get_current_user_web
-from models import Serviceman, Document, MedicalRecord, Medication, StockTransaction, User, Unit # <-- Добавлен Unit
+from models import Serviceman, Document, MedicalRecord, Medication, StockTransaction, User, Unit
 from core.config import STATUS_LABELS
 from core.templates import render
 from utils import audit, can_view_classification
@@ -30,7 +30,7 @@ async def servicemen_list(request: Request, q: str = "", db: Session = Depends(g
 
 @router.get("/servicemen/new", response_class=HTMLResponse)
 async def serviceman_new_form(request: Request, db: Session = Depends(get_db), current_user: User = Depends(get_current_user_web)):
-    units = db.query(Unit).order_by(Unit.name).all() # Получаем список подразделений
+    units = db.query(Unit).order_by(Unit.name).all()
     return render("serviceman_new.html", request, current_user=current_user, units=units, error=None)
 
 @router.post("/servicemen/new", response_class=HTMLResponse)
@@ -44,7 +44,6 @@ async def serviceman_new_submit(
     if service_number and db.query(Serviceman).filter(Serviceman.service_number == service_number).first():
         return render("serviceman_new.html", request, current_user=current_user, units=units, error="Номер жетона уже существует")
 
-    # Находим выбранное подразделение, чтобы взять его название
     selected_unit = None
     if unit_id:
         selected_unit = db.query(Unit).filter(Unit.id == int(unit_id)).first()
@@ -53,8 +52,8 @@ async def serviceman_new_submit(
         full_name=full_name, rank=rank, 
         service_number=service_number or None, 
         callsign=callsign or None, 
-        unit_id=selected_unit.id if selected_unit else None, # Сохраняем ID
-        unit=selected_unit.name if selected_unit else "Не указано", # Сохраняем текст (для обратной совместимости)
+        unit_id=selected_unit.id if selected_unit else None,
+        unit=selected_unit.name if selected_unit else "Не указано",
         military_unit=military_unit, 
         blood_type=blood_type or None, allergies=allergies or None
     )
@@ -178,3 +177,15 @@ async def serviceman_dispense_medication(
     db.commit()
     
     return RedirectResponse(url=f"/servicemen/{serviceman_id}?message=Лекарство+успешно+списано", status_code=303)
+
+# --- ПЕЧАТНАЯ ФОРМА ---
+@router.get("/servicemen/{serviceman_id}/print", response_class=HTMLResponse)
+async def serviceman_print(serviceman_id: int, request: Request, db: Session = Depends(get_db), current_user: User = Depends(get_current_user_web)):
+    sm = db.query(Serviceman).options(
+        joinedload(Serviceman.unit_obj),
+        joinedload(Serviceman.medical_records).joinedload(MedicalRecord.doctor),
+        joinedload(Serviceman.stock_transactions).joinedload(StockTransaction.medication)
+    ).filter(Serviceman.id == serviceman_id).first()
+    if not sm: return RedirectResponse(url="/servicemen?error=Не+найден", status_code=303)
+    
+    return render("serviceman_print.html", request, current_user=current_user, sm=sm)

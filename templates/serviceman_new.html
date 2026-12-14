@@ -59,8 +59,19 @@
 
         <div class="field-row">
             <div class="field">
+                <!-- ИЗМЕНЕНО: Выпадающий список -->
                 <label for="blood_type">Группа крови</label>
-                <input type="text" id="blood_type" name="blood_type" placeholder="II (A) Rh+">
+                <select id="blood_type" name="blood_type">
+                    <option value="">— не указана —</option>
+                    <option value="I (0) Rh+">I (0) Rh+</option>
+                    <option value="I (0) Rh-">I (0) Rh-</option>
+                    <option value="II (A) Rh+">II (A) Rh+</option>
+                    <option value="II (A) Rh-">II (A) Rh-</option>
+                    <option value="III (B) Rh+">III (B) Rh+</option>
+                    <option value="III (B) Rh-">III (B) Rh-</option>
+                    <option value="IV (AB) Rh+">IV (AB) Rh+</option>
+                    <option value="IV (AB) Rh-">IV (AB) Rh-</option>
+                </select>
             </div>
             <div class="field">
                 <label for="allergies">Аллергии / Особые отметки</label>

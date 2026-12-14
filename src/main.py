@@ -1,6 +1,13 @@
 import sys
-import logging
 from pathlib import Path
+
+# --- НАСТРОЙКА ПУТЕЙ (ОБЯЗАТЕЛЬНО В САМОМ НАЧАЛЕ) ---
+SRC_DIR = Path(__file__).resolve().parent
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+# ----------------------------------------------------
+
+import logging
 from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import RedirectResponse, FileResponse
@@ -8,7 +15,11 @@ from fastapi.exception_handlers import http_exception_handler
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from core.config import STATIC_DIR, UPLOADS_DIR
-from routers import auth, dashboard, documents, servicemen, medical, pharmacy, admin, api
+# Подключаем все наши роутеры, включая новые
+from routers import (
+    auth, dashboard, documents, servicemen, medical, 
+    pharmacy, admin, api, profile, analytics, cdss
+)
 
 # Импорты для автоинициализации БД
 from database import engine, Base, SessionLocal
@@ -58,6 +69,7 @@ async def custom_http_exception_handler(request: Request, exc: StarletteHTTPExce
         return RedirectResponse(url="/?message=Сессия+истекла.+Пожалуйста,+войдите+снова.", status_code=303)
     return await http_exception_handler(request, exc)
 
+# --- ПОДКЛЮЧЕНИЕ ВСЕХ РОУТЕРОВ ---
 app.include_router(auth.router)
 app.include_router(dashboard.router)
 app.include_router(documents.router)
@@ -66,43 +78,20 @@ app.include_router(medical.router)
 app.include_router(pharmacy.router)
 app.include_router(admin.router)
 app.include_router(api.router)
+app.include_router(profile.router)    # Новый
+app.include_router(analytics.router)  # Новый
+app.include_router(cdss.router)       # Новый
 
 if __name__ == "__main__":
     import uvicorn
     import webbrowser
-    import socket
     from threading import Timer
 
     # Инициализируем БД перед запуском
     init_app()
 
-    def get_local_ip():
-        """Получает локальный IP-адрес компьютера в сети."""
-        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        try:
-            # Не устанавливает реальное соединение, но заставляет ОС выбрать правильный интерфейс
-            s.connect(('8.8.8.8', 80))
-            ip = s.getsockname()[0]
-        except Exception:
-            ip = '127.0.0.1'
-        finally:
-            s.close()
-        return ip
-
-    local_ip = get_local_ip()
-
-    print("\n" + "="*50)
-    print("СЕРВЕР ЗАПУЩЕН!")
-    print(f"Локальный доступ (на этом ПК): http://127.0.0.1:8000")
-    print(f"Доступ по локальной сети:      http://{local_ip}:8000")
-    print("="*50 + "\n")
-    print("Для остановки нажмите Ctrl+C\n")
-
     def open_browser():
         webbrowser.open_new("http://127.0.0.1:8000")
 
-    # Таймер откроет браузер через 2 секунды после старта сервера
     Timer(2, open_browser).start()
-    
-    # ВАЖНО: host="0.0.0.0" разрешает подключения из сети
     uvicorn.run(app, host="0.0.0.0", port=8000)

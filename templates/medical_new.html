@@ -25,6 +25,10 @@
 
         <div class="field-row">
             <div class="field">
+                <label for="visit_date">Дата обращения</label>
+                <input type="date" id="visit_date" name="visit_date" value="{{ today }}">
+            </div>
+            <div class="field">
                 <label for="record_type">Тип записи *</label>
                 <select id="record_type" name="record_type" required>
                     <option value="admission">Приём в МП</option>
@@ -32,6 +36,9 @@
                     <option value="infection">Инфекционный больной</option>
                 </select>
             </div>
+        </div>
+
+        <div class="field-row">
             <div class="field">
                 <label for="triage_color">Сортировочная полоса</label>
                 <select id="triage_color" name="triage_color">
@@ -42,16 +49,20 @@
                     <option value="blue">Синяя (радиация)</option>
                 </select>
             </div>
-        </div>
-
-        <div class="field-row">
             <div class="field">
                 <label for="diagnosis">Диагноз *</label>
                 <input type="text" id="diagnosis" name="diagnosis" required placeholder="Огнестрельное ранение...">
             </div>
+        </div>
+
+        <div class="field-row">
             <div class="field">
                 <label for="icd_code">Код МКБ-10</label>
                 <input type="text" id="icd_code" name="icd_code" placeholder="S71.1">
+            </div>
+            <div class="field">
+                <label for="outcome">Исход / Решение об эвакуации</label>
+                <input type="text" id="outcome" name="outcome" placeholder="Эвакуация в госпиталь...">
             </div>
         </div>
 
@@ -63,11 +74,6 @@
         <div class="field">
             <label for="treatment">Оказанная помощь</label>
             <textarea id="treatment" name="treatment" rows="2" placeholder="Наложена повязка, введен анальгетик..."></textarea>
-        </div>
-
-        <div class="field">
-            <label for="outcome">Исход / Решение об эвакуации</label>
-            <input type="text" id="outcome" name="outcome" placeholder="Эвакуация в госпиталь, возврат в строй...">
         </div>
 
         <div class="edit-actions">

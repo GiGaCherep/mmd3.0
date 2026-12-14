@@ -58,8 +58,15 @@
 
         <div class="field-row">
             <div class="field">
+                <!-- ИЗМЕНЕНО: Выпадающий список с проверкой текущего значения -->
                 <label for="blood_type">Группа крови</label>
-                <input type="text" id="blood_type" name="blood_type" value="{{ sm.blood_type or '' }}">
+                <select id="blood_type" name="blood_type">
+                    <option value="">— не указана —</option>
+                    {% set blood_types = ["I (0) Rh+", "I (0) Rh-", "II (A) Rh+", "II (A) Rh-", "III (B) Rh+", "III (B) Rh-", "IV (AB) Rh+", "IV (AB) Rh-"] %}
+                    {% for bt in blood_types %}
+                        <option value="{{ bt }}" {% if sm.blood_type == bt %}selected{% endif %}>{{ bt }}</option>
+                    {% endfor %}
+                </select>
             </div>
             <div class="field">
                 <label for="allergies">Аллергии / Особые отметки</label>

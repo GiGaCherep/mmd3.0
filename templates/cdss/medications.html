@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block content %}
+<header class="main-header"><h1>Шаг 3: Выбор препаратов</h1></header>
+<div class="card" style="margin-bottom: 2rem;">
+    {% if sm %}
+        <h2>Аллергии пациента: <span class="text-danger">{{ sm.allergies or 'Нет данных' }}</span></h2>
+    {% else %}
+        <div class="alert alert-warning">Пациент не выбран. Проверьте аллергии вручную.</div>
+    {% endif %}
+
+    <div class="card" style="background: #f8f9fa; margin-bottom: 2rem; border: 1px dashed #ccc;">
+        <h3 style="margin-top: 0;">Добавить препарат из аптеки вручную</h3>
+        <div style="display: flex; gap: 10px; align-items: flex-end;">
+            <div class="field" style="flex: 1; margin: 0;">
+                <select id="manual_med_select">
+                    <option value="">— Выберите препарат —</option>
+                    {% for m in all_meds %}
+                        <option value="{{ m.id }}" data-name="{{ m.name }}" data-dosage="{{ m.dosage or 'по инструкции' }}">
+                            {{ m.name }} ({{ m.dosage or 'доза не указана' }}) — остаток: {{ m.current_stock }} шт.
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button type="button" class="btn btn-secondary" onclick="addManualMed()">+ Добавить в план</button>
+        </div>
+    </div>
+
+    <form action="/cdss/plan" method="post" id="medForm">
+        <input type="hidden" name="serviceman_id" value="{{ serviceman_id }}">
+        <input type="hidden" name="diagnoses" value="{{ diagnoses_json }}">
+        
+        <div id="meds-container">
+            {% for diag, meds in meds_by_diag.items() %}
+                <h3 style="margin-top: 1.5rem; border-bottom: 2px solid #eee; padding-bottom: 0.5rem;">{{ diag }}</h3>
+                {% if not meds %}<p class="muted">Препараты не найдены.</p>{% else %}
+                    {% for med in meds %}
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 0.5rem; padding: 0.5rem; border: 1px solid #eee; border-radius: 4px; flex-wrap: wrap;">
+                        <input type="checkbox" class="med-checkbox" 
+                               value="{{ med.id if med.id else med.name }}" 
+                               data-name="{{ med.name }}" data-dosage="{{ med.dosage }}"
+                               id="med_{{ diag }}_{{ loop.index }}" style="width:20px; height:20px;">
+                        <label for="med_{{ diag }}_{{ loop.index }}" style="flex:1; margin:0; font-weight:bold;">{{ med.name }} ({{ med.dosage }})</label>
+                        <select class="med-category" style="width: auto;">
+                            <option value="urgent">Срочная помощь</option>
+                            <option value="systemic" selected>Системное лечение</option>
+                        </select>
+                        {% if med.in_stock %}<span class="badge badge-success">В наличии</span>{% else %}<span class="badge badge-danger">Нет на складе</span>{% endif %}
+                    </div>
+                    {% endfor %}
+                {% endif %}
+            {% endfor %}
+        </div>
+
+        <div class="edit-actions" style="margin-top: 2rem;">
+            <button type="submit" class="btn btn-primary" onclick="prepareData()">Сформировать план</button>
+            <a href="/cdss?serviceman_id={{ serviceman_id }}" class="btn btn-secondary">Назад</a>
+        </div>
+    </form>
+</div>
+
+<script>
+    function addManualMed() {
+        const select = document.getElementById('manual_med_select');
+        const selectedOption = select.options[select.selectedIndex];
+        if (!selectedOption.value) return alert("Выберите препарат.");
+        const medId = selectedOption.value;
+        const medName = selectedOption.dataset.name;
+        const medDosage = selectedOption.dataset.dosage;
+        
+        const existing = document.querySelector(`.med-checkbox[value="${medId}"]`);
+        if (existing) { existing.checked = true; return alert("Уже в списке (отмечен)."); }
+
+        const container = document.getElementById('meds-container');
+        const newRow = document.createElement('div');
+        newRow.style = "display: flex; align-items: center; gap: 10px; margin-bottom: 0.5rem; padding: 0.5rem; border: 1px solid #b2dfdb; border-radius: 4px; flex-wrap: wrap; background-color: #eef7fa;";
+        newRow.innerHTML = `
+            <input type="checkbox" class="med-checkbox" checked value="${medId}" data-name="${medName}" data-dosage="${medDosage}" id="manual_med_${medId}" style="width:20px; height:20px;">
+            <label for="manual_med_${medId}" style="flex:1; margin:0; font-weight:bold;">${medName} (${medDosage}) <span class="badge badge-primary">Добавлено вручную</span></label>
+            <select class="med-category" style="width: auto;"><option value="urgent">Срочная помощь</option><option value="systemic" selected>Системное лечение</option></select>
+        `;
+        container.appendChild(newRow);
+        select.value = "";
+    }
+
+    function prepareData() {
+        const rows = document.querySelectorAll('.med-checkbox:checked');
+        const selected = [];
+        rows.forEach(cb => {
+            const category = cb.parentElement.querySelector('.med-category').value;
+            selected.push({ id: cb.value, name: cb.dataset.name, dosage: cb.dataset.dosage, category: category });
+        });
+        const oldInput = document.querySelector('input[name="selected_meds"]');
+        if (oldInput) oldInput.remove();
+        const input = document.createElement('input');
+        input.type = 'hidden'; input.name = 'selected_meds'; input.value = JSON.stringify(selected);
+        document.getElementById('medForm').appendChild(input);
+    }
+</script>
+{% endblock %}

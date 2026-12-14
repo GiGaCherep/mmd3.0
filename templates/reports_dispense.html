@@ -25,8 +25,9 @@
             <label for="end_date">По дату</label>
             <input type="date" id="end_date" name="end_date" value="{{ end_date }}">
         </div>
-        <div style="display: flex; gap: 10px;">
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
             <button type="submit" class="btn btn-primary">Показать</button>
+            <a href="/reports/dispense/print?med_id={{ selected_med }}&start_date={{ start_date }}&end_date={{ end_date }}" target="_blank" class="btn btn-secondary">🖨️ Печать ведомости</a>
             <a href="/reports/dispense/export?med_id={{ selected_med }}&start_date={{ start_date }}&end_date={{ end_date }}" class="btn btn-danger">📄 Скачать PDF</a>
         </div>
     </form>
@@ -69,7 +70,7 @@
                     {% endif %}
                 </td>
                 <td>{{ t.medication.name }}</td>
-                <td><span class="text-danger">{{ abs(t.amount) }} {{ t.medication.form or 'шт.' }}</span></td>
+                <td><span class="text-danger">{{ t.amount|abs }} {{ t.medication.form or 'шт.' }}</span></td>
                 <td>{{ t.reason }}</td>
             </tr>
             {% endfor %}

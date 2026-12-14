@@ -81,10 +81,8 @@ class Document(Base):
     unit = Column(String(128), nullable=True)
     military_unit = Column(String(128), nullable=True)
     
-    # --- НОВЫЕ ПОЛЯ ДЛЯ ПОДРАЗДЕЛЕНИЯ ---
     target_unit_id = Column(Integer, ForeignKey("units.id"), nullable=True, index=True)
     target_unit = relationship("Unit", foreign_keys=[target_unit_id])
-    # -----------------------------------
     
     classification = Column(String(50), nullable=False)
     author_id = Column(Integer, ForeignKey("users.id"), nullable=False)
@@ -106,6 +104,7 @@ class MedicalRecord(Base):
     __tablename__ = "medical_records"
     id = Column(Integer, primary_key=True, index=True)
     serviceman_id = Column(Integer, ForeignKey("servicemen.id"), nullable=False, index=True)
+    visit_date = Column(Date, nullable=True) # Дата обращения
     doctor_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     record_type = Column(String(32), nullable=False, default="admission")
     is_infectious = Column(Boolean, default=False, nullable=False)
@@ -212,6 +211,7 @@ class Medication(Base):
     last_synced_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+    
     category = relationship("MedicationCategory", back_populates="medications")
     location = relationship("StorageLocation", back_populates="medications")
     unit = relationship("Unit", back_populates="medications")
@@ -229,3 +229,36 @@ class StockTransaction(Base):
     medication = relationship("Medication", back_populates="transactions")
     user = relationship("User")
     serviceman = relationship("Serviceman", back_populates="stock_transactions")
+
+# --- МОДУЛЬ CDSS ---
+class TreatmentRecord(Base):
+    __tablename__ = "treatment_records"
+    id = Column(Integer, primary_key=True, index=True)
+    serviceman_id = Column(Integer, ForeignKey("servicemen.id"), nullable=True, index=True) # Разрешаем NULL
+    doctor_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    diagnoses = Column(Text, nullable=False)  # JSON-список
+    start_date = Column(Date, nullable=True) # Дата назначения
+    outpatient_record_id = Column(Integer, ForeignKey("outpatient_records.id"), nullable=True) # Связь с журналом
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    
+    serviceman = relationship("Serviceman")
+    doctor = relationship("User")
+    prescriptions = relationship("Prescription", back_populates="treatment", cascade="all, delete-orphan")
+
+class Prescription(Base):
+    __tablename__ = "prescriptions"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    treatment_id = Column(Integer, ForeignKey("treatment_records.id"), nullable=False, index=True)
+    medication_id = Column(Integer, ForeignKey("medications.id"), nullable=True) 
+    medication_name = Column(String(255), nullable=False) 
+    dosage = Column(String(100), nullable=False)          
+    frequency = Column(String(100), nullable=False)       
+    duration_days = Column(Integer, nullable=False)       
+    quantity = Column(Integer, nullable=False)            
+    is_urgent = Column(Boolean, default=False)            
+    category = Column(String(32), default="systemic", nullable=False) # <-- ДОБАВЛЕНО
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    
+    treatment = relationship("TreatmentRecord", back_populates="prescriptions")
+    medication = relationship("Medication")

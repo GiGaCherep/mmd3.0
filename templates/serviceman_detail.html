@@ -10,6 +10,7 @@
         <a href="/servicemen/{{ sm.id }}/edit" class="btn btn-secondary">✏️ Редактировать</a>
         <button type="button" class="btn btn-primary" onclick="openDispenseModal()">💊 Выдать лекарство</button>
         <a href="/medical/new?serviceman_id={{ sm.id }}" class="btn btn-secondary">+ Медзапись</a>
+        <a href="/servicemen/{{ sm.id }}/print" target="_blank" class="btn btn-secondary">🖨️ Печать карточки</a>
         <a href="/servicemen" class="btn btn-secondary">К списку</a>
     </div>
 </header>
@@ -167,6 +168,12 @@
                 <button type="submit" class="btn btn-primary">Списать со склада</button>
             </div>
         </form>
+    </div>
+    <div class="card" style="margin-top: 1.5rem;">
+         <h2 style="margin-top: 0;">Назначенное лечение (CDSS)</h2>
+          <!-- В реальности здесь нужно запрашивать TreatmentRecord для этого военнослужащего. 
+         Пока просто добавим кнопку для создания плана. -->
+           <a href="/cdss?serviceman_id={{ sm.id }}" class="btn btn-primary">🤖 Создать план лечения</a>
     </div>
 </div>
 

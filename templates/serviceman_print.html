@@ -1,0 +1,56 @@
+{% extends "print_base.html" %}
+{% block content %}
+<h1>Медицинская карточка военнослужащего</h1>
+<p style="text-align: center; font-size: 14pt;">{{ sm.full_name }}</p>
+
+<table>
+    <tr><th style="width: 30%;">Звание</th><td>{{ sm.rank }}</td></tr>
+    <tr><th>Номер жетона</th><td>{{ sm.service_number or '—' }}</td></tr>
+    <tr><th>Подразделение</th><td>{{ sm.unit }} ({{ sm.military_unit }})</td></tr>
+    <tr><th>Группа крови</th><td>{{ sm.blood_type or '—' }}</td></tr>
+    <tr><th>Аллергии</th><td>{{ sm.allergies or '—' }}</td></tr>
+    <tr><th>Статус</th><td>{% if sm.is_active %}Активен{% else %}Архив{% endif %}</td></tr>
+</table>
+
+<h2>История болезней</h2>
+{% if sm.medical_records %}
+<table>
+    <thead><tr><th>Дата</th><th>Диагноз</th><th>Помощь</th><th>Врач</th></tr></thead>
+    <tbody>
+        {% for r in sm.medical_records|sort(attribute='created_at', reverse=True) %}
+        <tr>
+            <td>{{ r.created_at.strftime('%d.%m.%Y') }}</td>
+            <td>{{ r.diagnosis }} ({{ r.icd_code or '—' }})</td>
+            <td>{{ r.treatment or '—' }}</td>
+            <td>{{ r.doctor.username }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}<p>Нет записей.</p>{% endif %}
+
+<h2>Выданные лекарства</h2>
+{% set dispensed = sm.stock_transactions|selectattr('amount', 'lt', 0)|list %}
+{% if dispensed %}
+<table>
+    <thead><tr><th>Дата</th><th>Препарат</th><th>Кол-во</th><th>Причина</th></tr></thead>
+    <tbody>
+        {% for t in dispensed|sort(attribute='created_at', reverse=True) %}
+        <tr>
+            <td>{{ t.created_at.strftime('%d.%m.%Y') }}</td>
+            <td>{{ t.medication.name }}</td>
+            <td>{{ t.amount }} шт.</td>
+            <td>{{ t.reason }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}<p>Лекарства не выдавались.</p>{% endif %}
+
+<div class="signature-block">
+    <div>
+        <p>Врач _________________ / _________________ /</p>
+        <p>"___" ____________ 20___ г.</p>
+    </div>
+</div>
+{% endblock %}
