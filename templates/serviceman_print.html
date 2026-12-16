@@ -19,10 +19,19 @@
     <tbody>
         {% for r in sm.medical_records|sort(attribute='created_at', reverse=True) %}
         <tr>
-            <td>{{ r.created_at.strftime('%d.%m.%Y') }}</td>
+            <td>
+                {% if r.visit_date %}
+                    {{ r.visit_date.strftime('%d.%m.%Y') }}
+                {% else %}
+                    {{ r.created_at.strftime('%d.%m.%Y') }}
+                {% endif %}
+            </td>
             <td>{{ r.diagnosis }} ({{ r.icd_code or '—' }})</td>
             <td>{{ r.treatment or '—' }}</td>
-            <td>{{ r.doctor.username }}</td>
+            <td>
+                {{ r.doctor.full_name or r.doctor.username }}
+                {% if r.doctor.position %}<br><small>{{ r.doctor.position }}</small>{% endif %}
+            </td>
         </tr>
         {% endfor %}
     </tbody>

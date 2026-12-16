@@ -18,6 +18,27 @@
             </div>
 
             <div class="field">
+                <label for="full_name">ФИО *</label>
+                <input type="text" id="full_name" name="full_name"
+                       value="{{ user.full_name or '' }}"
+                       required placeholder="Иванов Иван Иванович">
+            </div>
+
+            <div class="field-row">
+                <div class="field">
+                    <label for="rank">Звание</label>
+                    <input type="text" id="rank" name="rank"
+                           value="{{ user.rank or '' }}" placeholder="Майор">
+                </div>
+                <div class="field">
+                    <label for="position">Должность *</label>
+                    <input type="text" id="position" name="position"
+                           value="{{ user.position or '' }}"
+                           required placeholder="Начальник медицинской службы">
+                </div>
+            </div>
+
+            <div class="field">
                 <label for="role_id">Роль</label>
                 <select id="role_id" name="role_id" required>
                     {% for role in roles %}

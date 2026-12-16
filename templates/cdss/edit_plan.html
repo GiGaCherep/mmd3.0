@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block content %}
+<header class="main-header">
+    <h1>Редактирование плана лечения</h1>
+    <div class="no-print" style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <a href="/cdss/treatment/{{ treatment.id }}" class="btn btn-secondary">← К плану</a>
+    </div>
+</header>
+
+<div class="card" style="margin-bottom: 1.5rem; background: #f8f9fa; border: 1px dashed #ccc;">
+    <h3 style="margin-top: 0;">Добавить препарат в план вручную</h3>
+    <div style="display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap;">
+        <div class="field" style="flex: 2; margin: 0; min-width: 250px;">
+            <select id="manual_med_select">
+                <option value="">— Выберите препарат —</option>
+                {% for m in all_meds %}
+                    <option value="{{ m.id }}" data-name="{{ m.name }}" data-dosage="{{ m.dosage or 'по инструкции' }}">
+                        {{ m.name }} ({{ m.dosage or 'доза не указана' }}) — остаток: {{ m.current_stock }} шт.
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="field" style="flex: 1; margin: 0; min-width: 150px;">
+            <select id="manual_med_category">
+                <option value="urgent">Срочная помощь</option>
+                <option value="systemic" selected>Системное лечение</option>
+            </select>
+        </div>
+        <button type="button" class="btn btn-secondary" onclick="addManualMedToPlan()">+ Добавить в план</button>
+    </div>
+</div>
+
+<div class="card">
+    <form action="/cdss/treatment/{{ treatment.id }}/edit" method="post" id="planForm">
+
+        <div class="field-row">
+            <div class="field">
+                <label for="start_date">Дата назначения</label>
+                <input type="date" id="start_date" name="start_date" value="{{ start_date }}">
+            </div>
+            <div class="field">
+                <label for="diagnoses_text">Диагнозы (через запятую)</label>
+                <input type="text" id="diagnoses_text" name="diagnoses_text" value="{{ diagnoses_text }}" placeholder="ОРВИ, Ангина, Отравление">
+                <div class="hint">Можно перечислить несколько диагнозов через запятую.</div>
+            </div>
+        </div>
+
+        <h2 style="color: #b00020; margin-top: 1.5rem;">🚨 Срочная помощь</h2>
+        <table style="margin-bottom: 2rem;">
+            <thead>
+                <tr>
+                    <th style="width: 35%;">Препарат</th>
+                    <th>Дозировка</th>
+                    <th>Кратность</th>
+                    <th style="width: 90px;">Дней</th>
+                    <th style="width: 90px;">Кол-во</th>
+                    <th style="width: 40px;"></th>
+                </tr>
+            </thead>
+            <tbody id="urgent-tbody">
+                {% for p in urgent %}
+                <tr>
+                    <td>
+                        <input type="hidden" name="urgent_meds" value="{{ p.medication_id if p.medication_id else p.medication_name }}">
+                        <input type="text" value="{{ p.medication_name }}" readonly style="border:none; background:transparent; width: 100%;">
+                    </td>
+                    <td><input type="text" name="urgent_dosages" value="{{ p.dosage }}" required style="width: 100%;"></td>
+                    <td><input type="text" name="urgent_freqs" value="{{ p.frequency }}" required style="width: 100%;"></td>
+                    <td><input type="number" name="urgent_days" value="{{ p.duration_days }}" min="1" required style="width: 100%;"></td>
+                    <td><input type="number" name="urgent_quantities" value="{{ p.quantity }}" min="1" required style="width: 100%;"></td>
+                    <td><button type="button" class="btn btn-danger btn-small" onclick="removeRow(this)" title="Удалить">✕</button></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <h2 style="color: #005f73;">💊 Системное лечение</h2>
+        <table style="margin-bottom: 2rem;">
+            <thead>
+                <tr>
+                    <th style="width: 35%;">Препарат</th>
+                    <th>Дозировка</th>
+                    <th>Кратность</th>
+                    <th style="width: 90px;">Дней</th>
+                    <th style="width: 90px;">Кол-во</th>
+                    <th style="width: 40px;"></th>
+                </tr>
+            </thead>
+            <tbody id="systemic-tbody">
+                {% for p in systemic %}
+                <tr>
+                    <td>
+                        <input type="hidden" name="systemic_meds" value="{{ p.medication_id if p.medication_id else p.medication_name }}">
+                        <input type="text" value="{{ p.medication_name }}" readonly style="border:none; background:transparent; width: 100%;">
+                    </td>
+                    <td><input type="text" name="systemic_dosages" value="{{ p.dosage }}" required style="width: 100%;"></td>
+                    <td><input type="text" name="systemic_freqs" value="{{ p.frequency }}" required style="width: 100%;"></td>
+                    <td><input type="number" name="systemic_days" value="{{ p.duration_days }}" min="1" required style="width: 100%;"></td>
+                    <td><input type="number" name="systemic_quantities" value="{{ p.quantity }}" min="1" required style="width: 100%;"></td>
+                    <td><button type="button" class="btn btn-danger btn-small" onclick="removeRow(this)" title="Удалить">✕</button></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <h2 style="color: #6f42c1;">🩹 Процедуры и манипуляции</h2>
+        <div class="field">
+            <label for="procedures_text">По одной процедуре на строку</label>
+            <textarea id="procedures_text" name="procedures_text" rows="4" placeholder="Например: Перевязка 1 раз в день...">{% for p in procedures %}{{ p.medication_name }}
+{% endfor %}</textarea>
+        </div>
+
+        <div class="edit-actions" style="margin-top: 2rem;">
+            <button type="submit" class="btn btn-primary">Сохранить изменения</button>
+            <a href="/cdss/treatment/{{ treatment.id }}" class="btn btn-secondary">Отмена</a>
+        </div>
+    </form>
+</div>
+
+<script>
+    function removeRow(btn) {
+        const tr = btn.closest("tr");
+        if (tr) tr.remove();
+    }
+
+    function addManualMedToPlan() {
+        const select = document.getElementById('manual_med_select');
+        const categorySelect = document.getElementById('manual_med_category');
+        const selectedOption = select.options[select.selectedIndex];
+        if (!selectedOption.value) return alert("Выберите препарат.");
+
+        const medId = selectedOption.value;
+        const medName = selectedOption.dataset.name;
+        const medDosage = selectedOption.dataset.dosage;
+        const category = categorySelect.value;
+
+        const tbodyId = category === 'urgent' ? 'urgent-tbody' : 'systemic-tbody';
+        const tbody = document.getElementById(tbodyId);
+        const namePrefix = category === 'urgent' ? 'urgent' : 'systemic';
+        const defaultFreq = category === 'urgent' ? '1 раз' : '3 раза в день';
+        const defaultDays = category === 'urgent' ? '1' : '5';
+
+        const tr = document.createElement('tr');
+        tr.style.backgroundColor = '#eef7fa';
+        tr.innerHTML = `
+            <td>
+                <input type="hidden" name="${namePrefix}_meds" value="${medId}">
+                <input type="text" value="${medName}" readonly style="border:none; background:transparent; width: 100%; font-weight: bold;">
+            </td>
+            <td><input type="text" name="${namePrefix}_dosages" value="${medDosage}" required style="width: 100%;"></td>
+            <td><input type="text" name="${namePrefix}_freqs" value="${defaultFreq}" required style="width: 100%;"></td>
+            <td><input type="number" name="${namePrefix}_days" value="${defaultDays}" min="1" required style="width: 100%;"></td>
+            <td><input type="number" name="${namePrefix}_quantities" value="${parseInt(defaultDays) * 3}" min="1" required style="width: 100%;"></td>
+            <td><button type="button" class="btn btn-danger btn-small" onclick="removeRow(this)" title="Удалить">✕</button></td>
+        `;
+        tbody.appendChild(tr);
+        select.value = "";
+    }
+</script>
+{% endblock %}

@@ -30,7 +30,10 @@
                 <td><a href="/documents/{{ d.id }}" class="username-link">{{ d.title }}</a></td>
                 <td>{{ d.doc_type }}</td>
                 <td>{{ d.classification }}</td>
-                <td>{{ d.author.username }}</td>
+                <td>
+                    {{ d.author.full_name or d.author.username }}
+                    {% if d.author.position %}<br><span class="muted">{{ d.author.position }}</span>{% endif %}
+                </td>
                 <td>{{ d.created_at.strftime('%d.%m.%Y') }}</td>
                 <td><span class="badge badge-muted">{{ status_labels.get(d.status, d.status) }}</span></td>
                 <td><a href="/documents/{{ d.id }}" class="btn btn-secondary btn-small">Открыть</a></td>

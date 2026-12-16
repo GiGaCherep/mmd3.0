@@ -23,6 +23,9 @@ class UserBase(BaseModel):
 
 class UserCreate(UserBase):
     password: str = Field(..., min_length=12, max_length=128)
+    full_name: str = Field(..., min_length=2, max_length=255)
+    rank: Optional[str] = Field(None, max_length=64)
+    position: str = Field(..., min_length=2, max_length=255)
     role_id: int
     is_active: bool = True
 
@@ -30,6 +33,9 @@ class UserCreate(UserBase):
 class UserUpdate(BaseModel):
     username: Optional[str] = Field(None, min_length=3, max_length=32)
     password: Optional[str] = Field(None, min_length=12, max_length=128)
+    full_name: Optional[str] = Field(None, min_length=2, max_length=255)
+    rank: Optional[str] = Field(None, max_length=64)
+    position: Optional[str] = Field(None, min_length=2, max_length=255)
     role_id: Optional[int] = None
     is_active: Optional[bool] = None
 
@@ -37,6 +43,9 @@ class UserUpdate(BaseModel):
 class UserResponse(BaseModel):
     id: int
     username: str
+    full_name: Optional[str] = None
+    rank: Optional[str] = None
+    position: Optional[str] = None
     role: RoleResponse
     is_active: bool
     model_config = ConfigDict(from_attributes=True)
@@ -67,9 +76,6 @@ class ChangePasswordRequest(BaseModel):
     new_password: str = Field(..., min_length=12, max_length=128)
 
 
-# --- Документы ---
-
-# ВОТ ОНИ, НЕДОСТАЮЩИЕ ПЕРЕМЕННЫЕ:
 DOC_TYPES = ["Приказ", "Инструкция", "Протокол", "Справка", "Рапорт", "Журнал", "Акт"]
 CLASSIFICATIONS = ["ДСП", "Секретно", "Совершенно секретно"]
 STATUSES = ["draft", "review", "approved", "rejected"]

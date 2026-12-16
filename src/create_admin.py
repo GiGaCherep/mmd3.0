@@ -4,17 +4,13 @@ import re
 import logging
 from pathlib import Path
 
-# --- Блок подключения модулей (работает из любой папки) ---
 _file = Path(__file__).resolve()
-ROOT_DIR = _file.parent.parent # Корень проекта (C:\work\projects\military-med-docs)
-
+ROOT_DIR = _file.parent.parent
 for p in (str(_file.parent), str(ROOT_DIR)):
     if p not in sys.path:
         sys.path.insert(0, p)
-# --- Конец блока ---
 
 from dotenv import load_dotenv
-# Явно указываем путь к .env в корне проекта!
 load_dotenv(dotenv_path=ROOT_DIR / ".env")
 
 from sqlalchemy import select
@@ -60,22 +56,30 @@ def get_or_create_admin_role() -> int:
 
 def create_admin() -> None:
     print("--- СОЗДАНИЕ АДМИНИСТРАТОРА ---")
-    
     role_id = get_or_create_admin_role()
 
-    # Шаг 1: ввод и валидация логина
     username = input("Логин администратора: ").strip()
     if not USERNAME_RE.fullmatch(username):
         print("❌ Логин: 3–32 символа, только латиница/цифры/._-")
         return
 
-    # Шаг 2: проверка уникальности
     with Session(engine) as session:
         if session.execute(select(User).where(User.username == username)).scalar_one_or_none():
             print("❌ Пользователь с таким логином уже существует.")
             return
 
-    # Шаг 3: ввод и валидация пароля (ИСПОЛЬЗУЕМ INPUT)
+    full_name = input("ФИО администратора: ").strip()
+    if not full_name:
+        print("❌ ФИО обязательно.")
+        return
+
+    rank = input("Звание (необязательно): ").strip()
+
+    position = input("Должность: ").strip()
+    if not position:
+        print("❌ Должность обязательна.")
+        return
+
     password = input("Пароль (будет виден при вводе): ").strip()
     errors = validate_password(password)
     if errors:
@@ -89,16 +93,18 @@ def create_admin() -> None:
 
     password_hash = get_password_hash(password)
 
-    # Шаг 4: создание пользователя
     with Session(engine) as session, session.begin():
         session.add(User(
             username=username,
             password_hash=password_hash,
+            full_name=full_name,
+            rank=rank or None,
+            position=position,
             role_id=role_id,
             is_active=True,
         ))
 
-    logging.info("Создан администратор: %s", username)
+    logging.info("Создан администратор: %s (%s, %s)", username, full_name, position)
     print("✅ Администратор успешно создан.")
 
 

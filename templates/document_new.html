@@ -1,109 +1,103 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="container" style="margin-top: 20px;">
-    <div class="topbar">
-        <h1>Регистрация нового документа</h1>
-        <div class="user-info">
-            <a href="/dashboard" class="btn btn-secondary">← На главную</a>
-        </div>
-    </div>
+<header class="main-header">
+    <h1>Регистрация нового документа</h1>
+    <a href="/dashboard" class="btn btn-secondary">← На главную</a>
+</header>
 
-    {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
-
-    <div class="card" style="max-width: 800px;">
-        <form method="POST" action="/documents/new" enctype="multipart/form-data">
-            
-            <div class="field-row">
-                <div class="field">
-                    <label for="title">Название документа *</label>
-                    <input type="text" id="title" name="title" required placeholder="Например: Приказ о допуске">
-                </div>
-                <div class="field">
-                    <label for="doc_type">Тип документа *</label>
-                    <select id="doc_type" name="doc_type" required>
-                        {% for dt in doc_types %}
-                            <option value="{{ dt }}">{{ dt }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-            </div>
-
-            <div class="field-row">
-                <div class="field">
-                    <label for="doc_number">Исходящий номер</label>
-                    <input type="text" id="doc_number" name="doc_number" placeholder="№ 123/45">
-                </div>
-                <div class="field">
-                    <label for="doc_date">Дата документа</label>
-                    <input type="date" id="doc_date" name="doc_date">
-                </div>
-            </div>
-
-            <!-- НОВОЕ ПОЛЕ: Подразделение -->
+<div class="card" style="max-width: 800px;">
+    <form method="POST" action="/documents/new" enctype="multipart/form-data">
+        <div class="field-row">
             <div class="field">
-                <label for="target_unit_id">Подразделение (Кому адресован документ)</label>
-                <select name="target_unit_id" id="target_unit_id">
-                    <option value="">--- Для всей части (без привязки) ---</option>
-                    {% for u in units %}
-                        <option value="{{ u.id }}">
-                            {{ u.name }} 
-                            {% if u.unit_type == 'division' %}(Дивизия)
-                            {% elif u.unit_type == 'regiment' %}(Полк)
-                            {% elif u.unit_type == 'company' %}(Рота)
-                            {% elif u.unit_type == 'medpoint' %}(Медпункт)
-                            {% endif %}
+                <label for="title">Название документа *</label>
+                <input type="text" id="title" name="title" required placeholder="Например: Приказ о допуске">
+            </div>
+            <div class="field">
+                <label for="doc_type">Тип документа *</label>
+                <select id="doc_type" name="doc_type" required>
+                    {% for dt in doc_types %}
+                        <option value="{{ dt }}">{{ dt }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <div class="field-row">
+            <div class="field">
+                <label for="doc_number">Исходящий номер</label>
+                <input type="text" id="doc_number" name="doc_number" placeholder="№ 123/45">
+            </div>
+            <div class="field">
+                <label for="doc_date">Дата документа</label>
+                <input type="date" id="doc_date" name="doc_date">
+            </div>
+        </div>
+
+        <div class="field">
+            <label for="target_unit_id">Подразделение (Кому адресован документ)</label>
+            <select name="target_unit_id" id="target_unit_id">
+                <option value="">--- Для всей части (без привязки) ---</option>
+                {% for u in units %}
+                    <option value="{{ u.id }}">
+                        {{ u.name }} 
+                        {% if u.unit_type == 'division' %}(Дивизия)
+                        {% elif u.unit_type == 'regiment' %}(Полк)
+                        {% elif u.unit_type == 'company' %}(Рота)
+                        {% elif u.unit_type == 'medpoint' %}(Медпункт)
+                        {% endif %}
+                    </option>
+                {% endfor %}
+            </select>
+            <div class="hint">Выберите роту, полк или дивизию, к которым относится этот документ.</div>
+        </div>
+
+        <div class="field-row">
+            <div class="field">
+                <label for="classification">Гриф секретности *</label>
+                <select id="classification" name="classification" required>
+                    {% for c in classifications %}
+                        <option value="{{ c }}">{{ c }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field">
+                <label for="author_id">Исполнитель (Автор) *</label>
+                <select id="author_id" name="author_id" required>
+                    {% for user in users %}
+                        <option value="{{ user.id }}">
+                            {{ user.full_name or user.username }}
+                            {% if user.position %} — {{ user.position }}{% elif user.role %} — {{ user.role.name }}{% endif %}
                         </option>
                     {% endfor %}
                 </select>
-                <div class="hint">Выберите роту, полк или дивизию, к которым относится этот документ.</div>
             </div>
-            <!-- --------------------- -->
+        </div>
 
-            <div class="field-row">
-                <div class="field">
-                    <label for="classification">Гриф секретности *</label>
-                    <select id="classification" name="classification" required>
-                        {% for c in classifications %}
-                            <option value="{{ c }}">{{ c }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-                <div class="field">
-                    <label for="author_id">Исполнитель (Автор) *</label>
-                    <select id="author_id" name="author_id" required>
-                        {% for user in users %}
-                            <option value="{{ user.id }}">{{ user.username }} ({{ user.role.name }})</option>
-                        {% endfor %}
-                    </select>
-                </div>
-            </div>
+        <div class="field">
+            <label for="serviceman_id">Связанный военнослужащий (опционально)</label>
+            <select name="serviceman_id" id="serviceman_id">
+                <option value="">--- Не привязан ---</option>
+                {% for sm in servicemen %}
+                    <option value="{{ sm.id }}">{{ sm.full_name }} ({{ sm.rank }})</option>
+                {% endfor %}
+            </select>
+        </div>
 
-            <div class="field">
-                <label for="serviceman_id">Связанный военнослужащий (опционально)</label>
-                <select name="serviceman_id" id="serviceman_id">
-                    <option value="">--- Не привязан ---</option>
-                    {% for sm in servicemen %}
-                        <option value="{{ sm.id }}">{{ sm.full_name }} ({{ sm.rank }})</option>
-                    {% endfor %}
-                </select>
-            </div>
+        <div class="field">
+            <label for="description">Краткое содержание / Примечание</label>
+            <textarea id="description" name="description" rows="3"></textarea>
+        </div>
 
-            <div class="field">
-                <label for="description">Краткое содержание / Примечание</label>
-                <textarea id="description" name="description" rows="3"></textarea>
-            </div>
+        <div class="field">
+            <label for="file">Прикрепить файл (PDF, JPG, PNG, DOCX до 20 МБ)</label>
+            <input type="file" id="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.docx">
+        </div>
 
-            <div class="field">
-                <label for="file">Прикрепить файл (PDF, JPG, PNG, DOCX до 20 МБ)</label>
-                <input type="file" id="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.docx">
-            </div>
-
-            <div class="edit-actions">
-                <button type="submit" class="btn btn-primary">Зарегистрировать документ</button>
-                <a href="/dashboard" class="btn btn-secondary">Отмена</a>
-            </div>
-        </form>
-    </div>
+        <div class="edit-actions">
+            <button type="submit" class="btn btn-primary">Зарегистрировать документ</button>
+            <a href="/dashboard" class="btn btn-secondary">Отмена</a>
+        </div>
+    </form>
 </div>
 {% endblock %}

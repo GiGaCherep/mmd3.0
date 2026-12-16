@@ -6,14 +6,13 @@
     <link rel="icon" href="/favicon.ico">
     <link rel="stylesheet" href="/static/style.css">
     <style>
-        /* Стили для блока с логотипом в сайдбаре */
         .brand-header {
             display: flex;
             align-items: center;
             gap: 12px;
             padding: 15px;
-            background: #243442; /* Чуть темнее сайдбара для выделения */
-            margin: -20px -20px 20px -20px; /* Убираем отступы сайдбара */
+            background: #243442;
+            margin: -20px -20px 20px -20px;
             border-bottom: 1px solid rgba(255,255,255,0.1);
         }
         .brand-logo {
@@ -33,12 +32,59 @@
             text-transform: uppercase;
             letter-spacing: 0.5px;
         }
+        .flash-alert {
+            transition: opacity 0.5s ease;
+        }
+
+        @media print {
+            @page { size: A4; margin: 12mm; }
+            html, body { background: #fff !important; color: #000 !important; }
+            .sidebar,
+            .sidebar-footer,
+            .no-print,
+            .flash-alert,
+            .btn,
+            button {
+                display: none !important;
+            }
+            .layout { display: block !important; min-height: 0 !important; }
+            .main-content {
+                padding: 0 !important;
+                margin: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+            }
+            .card {
+                box-shadow: none !important;
+                border: 1px solid #bbb !important;
+                padding: 12px !important;
+                margin-bottom: 12px !important;
+                break-inside: avoid;
+            }
+            .main-header {
+                border-bottom: 2px solid #000 !important;
+                padding-bottom: 6px !important;
+                margin-bottom: 12px !important;
+            }
+            .main-header h1 { font-size: 16pt !important; margin: 0 !important; }
+            table { width: 100% !important; border-collapse: collapse !important; }
+            th, td {
+                border: 1px solid #000 !important;
+                padding: 4px 6px !important;
+                font-size: 10pt !important;
+            }
+            th {
+                background: #eee !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            tr { break-inside: avoid; }
+        }
     </style>
 </head>
 <body>
 <div class="layout">
-    <aside class="sidebar">
-        <!-- БЛОК ЛОГОТИПА И НАЗВАНИЯ -->
+    <aside class="sidebar no-print">
         <div class="brand-header">
             {% if app_settings.get('logo_path') %}
                 <img src="{{ app_settings.get('logo_path') }}" alt="Логотип" class="brand-logo">
@@ -52,7 +98,6 @@
         </div>
 
         <nav class="sidebar-nav">
-            <!-- Блок 1: Документы -->
             <div class="sidebar-group-title">Документооборот</div>
             <a href="/dashboard" class="sidebar-link {% if request.url.path == '/dashboard' %}active{% endif %}">
                 <span class="icon">📋</span> Документы
@@ -61,27 +106,24 @@
                 <span class="icon">➕</span> Новый документ
             </a>
 
-            <!-- Блок 2: Военнослужащие -->
             <div class="sidebar-group-title">Личный состав</div>
             <a href="/servicemen" class="sidebar-link {% if request.url.path.startswith('/servicemen') %}active{% endif %}">
                 <span class="icon">👥</span> База военнослужащих
             </a>
 
-            <!-- Блок 3: Медицина -->
             <div class="sidebar-group-title">Медицина</div>
             <a href="/medical/new" class="sidebar-link {% if request.url.path == '/medical/new' %}active{% endif %}">
                 <span class="icon">🩺</span> Медзапись
             </a>
             <a href="/cdss" class="sidebar-link {% if request.url.path.startswith('/cdss') %}active{% endif %}">
-                 <span class="icon">🤖</span> Подбор лечения
+                <span class="icon">🤖</span> Подбор лечения (CDSS)
             </a>
             <a href="/medical/journals" class="sidebar-link {% if request.url.path.startswith('/medical/journals') %}active{% endif %}">
                 <span class="icon">📖</span> Журналы учёта
             </a>
 
-            <!-- Блок 4: Аптека -->
             <div class="sidebar-group-title">Аптека</div>
-            <a href="/pharmacy" class="sidebar-link {% if request.url.path == '/pharmacy' or request.url.path.startswith('/pharmacy/') and not request.url.path.startswith('/pharmacy/settings') and not request.url.path.startswith('/pharmacy/ai-search') %}active{% endif %}">
+            <a href="/pharmacy" class="sidebar-link {% if request.url.path == '/pharmacy' or (request.url.path.startswith('/pharmacy/') and not request.url.path.startswith('/pharmacy/settings') and not request.url.path.startswith('/pharmacy/ai-search')) %}active{% endif %}">
                 <span class="icon">💊</span> Реестр и склад
             </a>
             {% if current_user and current_user.role.name == 'admin' %}
@@ -90,22 +132,9 @@
             </a>
             {% endif %}
             <a href="/pharmacy/ai-search" class="sidebar-link {% if request.url.path == '/pharmacy/ai-search' %}active{% endif %}">
-                <span class="icon">🔍</span> Подбор лечения
+                <span class="icon">🔍</span> Подбор лечения (старый)
             </a>
 
-            <!-- Блок 5: Отчеты -->
-            <div class="sidebar-group-title">Аналитика</div>
-            <a href="/reports" class="sidebar-link {% if request.url.path.startswith('/reports') %}active{% endif %}">
-                <span class="icon">📈</span> Отчёты
-            </a>
-
-            <!-- Блок 6: Уведомления -->
-            <div class="sidebar-group-title">Система</div>
-            <a href="/notifications" class="sidebar-link {% if request.url.path == '/notifications' %}active{% endif %}">
-                <span class="icon">🔔</span> Уведомления
-            </a>
-            
-            <!-- Блок Аналитика (замените старую ссылку на Отчеты) -->
             <div class="sidebar-group-title">Аналитика</div>
             <a href="/analytics" class="sidebar-link {% if request.url.path == '/analytics' %}active{% endif %}">
                 <span class="icon">📊</span> Дашборд статистики
@@ -114,20 +143,15 @@
                 <span class="icon">📈</span> Текстовые отчёты
             </a>
 
-            <!-- ... -->
-            
             <div class="sidebar-group-title">Система</div>
             <a href="/notifications" class="sidebar-link {% if request.url.path == '/notifications' %}active{% endif %}">
                 <span class="icon">🔔</span> Уведомления
             </a>
-            
-            <!-- ДОБАВИТЬ ЭТУ ССЫЛКУ -->
             <a href="/profile" class="sidebar-link {% if request.url.path == '/profile' %}active{% endif %}">
                 <span class="icon">👤</span> Мой профиль
             </a>
 
             {% if current_user and current_user.role.name == 'admin' %}
-                <!-- Блок 7: Администрирование -->
                 <div class="sidebar-group-title">Администрирование</div>
                 <a href="/admin/settings" class="sidebar-link {% if request.url.path == '/admin/settings' %}active{% endif %}">
                     <span class="icon">🖼️</span> Настройки интерфейса
@@ -141,13 +165,16 @@
                 <a href="/admin/audit" class="sidebar-link {% if request.url.path == '/admin/audit' %}active{% endif %}">
                     <span class="icon">📜</span> Аудит
                 </a>
+                <a href="/admin/backup" class="sidebar-link {% if request.url.path == '/admin/backup' %}active{% endif %}">
+                    <span class="icon">💾</span> Бэкап
+                </a>
             {% endif %}
         </nav>
-        
+
         <div class="sidebar-footer">
             {% if current_user %}
                 <div style="margin-bottom: 15px; font-size: 0.85rem; text-align: center; color: #cfd8e3;">
-                    <strong>{{ current_user.username }}</strong> <br> 
+                    <strong>{{ current_user.username }}</strong> <br>
                     <span style="opacity: 0.6; font-size: 0.75rem;">{{ current_user.role.name }}</span>
                 </div>
             {% endif %}
@@ -157,21 +184,33 @@
         </div>
     </aside>
 
-    <!-- ОСНОВНОЙ КОНТЕНТ -->
     <main class="main-content">
-        <!-- Автоматический вывод уведомлений об успехе/ошибке -->
-        {% if message %}<div class="alert alert-success">{{ message }}</div>{% endif %}
-        {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
-        {% if request.query_params.get('message') %}
-            <div class="alert alert-success">{{ request.query_params.get('message') }}</div>
+        {% set flash_msg = message or request.query_params.get('message') %}
+        {% set flash_err = error or request.query_params.get('error') %}
+
+        {% if flash_msg %}
+            <div class="alert alert-success flash-alert">{{ flash_msg }}</div>
         {% endif %}
-        {% if request.query_params.get('error') %}
-            <div class="alert alert-error">{{ request.query_params.get('error') }}</div>
+        {% if flash_err %}
+            <div class="alert alert-error flash-alert">{{ flash_err }}</div>
         {% endif %}
 
-        <!-- Сюда вставляется содержимое конкретной страницы -->
         {% block content %}{% endblock %}
     </main>
 </div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const alerts = document.querySelectorAll(".flash-alert");
+        alerts.forEach(function (el) {
+            setTimeout(function () {
+                el.style.opacity = "0";
+                setTimeout(function () {
+                    el.remove();
+                }, 500);
+            }, 5000);
+        });
+    });
+</script>
 </body>
 </html>

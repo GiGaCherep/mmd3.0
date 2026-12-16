@@ -8,7 +8,6 @@
     .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
     .info-block h3 { color: #003f4a; border-bottom: 2px solid #eee; padding-bottom: 0.5rem; margin-top: 0; }
     .info-block p { line-height: 1.6; color: #333; }
-    
     .warning-box {
         background-color: #fdecea;
         border: 1px solid #f5b7b1;
@@ -19,9 +18,7 @@
     }
     .warning-box h3 { color: #b00020; margin-top: 0; display: flex; align-items: center; gap: 8px; }
     .warning-box p { color: #333; margin-bottom: 0; font-weight: 500; }
-    
     .stock-badge { font-size: 1.2rem; padding: 0.4rem 1rem; }
-    
     .sync-panel {
         display: flex; justify-content: space-between; align-items: center;
         background: #eef7fa; border: 1px solid #b2dfdb; padding: 1rem;
@@ -86,10 +83,8 @@
     <div class="card info-block">
         <h3>Показания к применению</h3>
         <p>{{ med.indications or 'Информация отсутствует. Нажмите «Обновить из интернета».' }}</p>
-        
         <h3 style="margin-top: 1.5rem;">Противопоказания</h3>
         <p>{{ med.contraindications or 'Информация отсутствует.' }}</p>
-
         <h3 style="margin-top: 1.5rem;">Побочные эффекты</h3>
         <p>{{ med.side_effects or 'Информация отсутствует.' }}</p>
     </div>
@@ -97,7 +92,6 @@
     <div class="card info-block">
         <h3>Описание</h3>
         <p>{{ med.description or 'Описание не заполнено.' }}</p>
-        
         <h3 style="margin-top: 1.5rem;">История движения на складе</h3>
         {% if transactions %}
             <ul style="padding-left: 1.2rem; margin: 0; font-size: 0.9rem;">
@@ -107,7 +101,9 @@
                     <span class="{% if t.amount > 0 %}text-success{% else %}text-danger{% endif %}">
                         {% if t.amount > 0 %}+{% endif %}{{ t.amount }} шт.
                     </span>
-                    <span class="muted">({{ t.reason }} — {{ t.user.username }})</span>
+                    <span class="muted">
+                        ({{ t.reason }} — {{ t.user.full_name or t.user.username }}{% if t.user.position %}, {{ t.user.position }}{% endif %})
+                    </span>
                 </li>
                 {% endfor %}
             </ul>
@@ -121,13 +117,11 @@
     <strong>Медицинское предупреждение:</strong> Данные о препарате загружены автоматически из справочника. Перед назначением обязательно сверьте дозировку и совместимость с историей болезни военнослужащего.
 </div>
 
-<!-- Модальное окно удаления препарата -->
 <div id="delete-med-modal" class="modal-backdrop" style="display:none;">
     <div class="modal">
         <h3>Удаление препарата</h3>
         <p>Вы уверены, что хотите удалить <strong>{{ med.name }}</strong> из реестра?</p>
         <p style="color: #b00020; font-size: 0.9rem;">Все записи о движении на складе для этого препарата будут безвозвратно удалены.</p>
-        
         <form action="/pharmacy/{{ med.id }}/delete" method="post">
             <div class="field">
                 <label>Для подтверждения введите название препарата:</label>

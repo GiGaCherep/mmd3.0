@@ -10,8 +10,10 @@
             {% if doc.doc_date %} · от {{ doc.doc_date.strftime('%d.%m.%Y') }}{% endif %}
         </p>
     </div>
-    <a href="/dashboard" class="btn btn-secondary">← На главную</a>
-    <a href="/documents/{{ doc.id }}/print" target="_blank" class="btn btn-secondary">🖨️ Печать</a>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <a href="/documents/{{ doc.id }}/print" target="_blank" class="btn btn-secondary">🖨️ Печать</a>
+        <a href="/dashboard" class="btn btn-secondary">← На главную</a>
+    </div>
 </header>
 
 <div class="card" style="margin-bottom: 1.5rem;">
@@ -24,9 +26,15 @@
             <tr><th>Номер</th><td>{{ doc.doc_number or '—' }}</td></tr>
             <tr><th>Дата документа</th><td>{{ doc.doc_date.strftime('%d.%m.%Y') if doc.doc_date else '—' }}</td></tr>
             <tr><th>Гриф доступа</th><td>{{ doc.classification }}</td></tr>
-            <tr><th>Подразделение</th><td>{{ doc.unit or '—' }}</td></tr>
+            <tr><th>Подразделение</th><td>{{ doc.target_unit.name if doc.target_unit else (doc.unit or '—') }}</td></tr>
             <tr><th>Воинская часть</th><td>{{ doc.military_unit or '—' }}</td></tr>
-            <tr><th>Автор</th><td>{{ doc.author.username }} ({{ doc.author.role.name }})</td></tr>
+            <tr>
+                <th>Автор</th>
+                <td>
+                    {{ doc.author.full_name or doc.author.username }}
+                    {% if doc.author.position %} — {{ doc.author.position }}{% elif doc.author.role %} — {{ doc.author.role.name }}{% endif %}
+                </td>
+            </tr>
             <tr><th>Дата регистрации</th><td>{{ doc.created_at.strftime('%d.%m.%Y %H:%M') }}</td></tr>
             {% if doc.description %}
                 <tr><th>Описание</th><td>{{ doc.description }}</td></tr>
@@ -52,7 +60,10 @@
                 {% for a in doc.approvals %}
                 <tr>
                     <td>{{ a.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
-                    <td>{{ a.approver.username }}</td>
+                    <td>
+                        {{ a.approver.full_name or a.approver.username }}
+                        {% if a.approver.position %} — {{ a.approver.position }}{% elif a.approver.role %} — {{ a.approver.role.name }}{% endif %}
+                    </td>
                     <td>{{ status_labels.get(a.from_status, a.from_status) }} → {{ status_labels.get(a.to_status, a.to_status) }}</td>
                     <td>{{ a.comment or '—' }}</td>
                 </tr>
@@ -66,7 +77,7 @@
     <h2>Подписи</h2>
     {% if doc.signatures %}
         <table>
-            <thead><tr><th>Дата</th><th>ФИО</th><th>Роль</th><th>Хеш</th></tr></thead>
+            <thead><tr><th>Дата</th><th>ФИО</th><th>Должность</th><th>Хеш</th></tr></thead>
             <tbody>
                 {% for s in doc.signatures %}
                 <tr>
@@ -122,9 +133,7 @@
 {% else %}
 <div class="card"><p class="muted">У вас нет прав на изменение статуса этого документа.</p></div>
 {% endif %}
-{% endblock %}
 
-{% block scripts %}
 <script>
     function toggleComment() {
         var sel = document.getElementById('to_status');

@@ -15,7 +15,6 @@
     </div>
 </header>
 
-<!-- Основная информация -->
 <div class="card" style="margin-bottom: 1.5rem;">
     <h2>Анкетные данные</h2>
     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
@@ -32,7 +31,6 @@
     </div>
 </div>
 
-<!-- Медицинские записи -->
 <div class="card" style="margin-bottom: 1.5rem;">
     <div style="display: flex; justify-content: space-between; align-items: center;">
         <h2 style="margin-top: 0;">История болезней ({{ medical_records|length }})</h2>
@@ -56,7 +54,13 @@
                 <tbody>
                     {% for r in medical_records %}
                     <tr>
-                        <td>{{ r.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+                        <td>
+                            {% if r.visit_date %}
+                                {{ r.visit_date.strftime('%d.%m.%Y') }}
+                            {% else %}
+                                {{ r.created_at.strftime('%d.%m.%Y %H:%M') }}
+                            {% endif %}
+                        </td>
                         <td>
                             <strong>{{ r.diagnosis }}</strong>
                             {% if r.icd_code %}<br><code>{{ r.icd_code }}</code>{% endif %}
@@ -70,7 +74,10 @@
                             {% endif %}
                         </td>
                         <td>{{ r.treatment or '—' }}</td>
-                        <td>{{ r.doctor.username }}</td>
+                        <td>
+                            {{ r.doctor.full_name or r.doctor.username }}
+                            {% if r.doctor.position %}<br><span class="muted">{{ r.doctor.position }}</span>{% endif %}
+                        </td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -79,7 +86,6 @@
     {% endif %}
 </div>
 
-<!-- Выданные лекарства -->
 <div class="card" style="margin-bottom: 1.5rem;">
     <h2 style="margin-top: 0;">Выданные медикаменты ({{ dispensed_meds|length }})</h2>
     {% if not dispensed_meds %}
@@ -104,7 +110,10 @@
                     </td>
                     <td><span class="text-danger">{{ t.amount }} шт.</span></td>
                     <td>{{ t.reason }}</td>
-                    <td>{{ t.user.username }}</td>
+                    <td>
+                        {{ t.user.full_name or t.user.username }}
+                        {% if t.user.position %}<br><span class="muted">{{ t.user.position }}</span>{% endif %}
+                    </td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -112,7 +121,6 @@
     {% endif %}
 </div>
 
-<!-- Прикрепленные документы -->
 <div class="card">
     <h2 style="margin-top: 0;">Прикреплённые документы ({{ documents|length }})</h2>
     {% if not documents %}
@@ -137,11 +145,9 @@
     {% endif %}
 </div>
 
-<!-- Модальное окно выдачи лекарства -->
 <div id="dispense-modal" class="modal-backdrop hidden">
     <div class="modal">
         <h3>Выдача лекарства: {{ sm.full_name }}</h3>
-        
         <form action="/servicemen/{{ sm.id }}/dispense" method="post">
             <div class="field">
                 <label for="medication_id">Препарат *</label>
@@ -152,28 +158,19 @@
                     {% endfor %}
                 </select>
             </div>
-            
             <div class="field">
                 <label for="amount">Количество (шт.) *</label>
                 <input type="number" id="amount" name="amount" min="1" value="1" required>
             </div>
-
             <div class="field">
                 <label for="reason">Причина / Диагноз *</label>
                 <input type="text" id="reason" name="reason" required placeholder="Например: ОРВИ, головная боль...">
             </div>
-            
             <div class="modal-actions">
                 <button type="button" class="btn btn-secondary" onclick="closeDispenseModal()">Отмена</button>
                 <button type="submit" class="btn btn-primary">Списать со склада</button>
             </div>
         </form>
-    </div>
-    <div class="card" style="margin-top: 1.5rem;">
-         <h2 style="margin-top: 0;">Назначенное лечение (CDSS)</h2>
-          <!-- В реальности здесь нужно запрашивать TreatmentRecord для этого военнослужащего. 
-         Пока просто добавим кнопку для создания плана. -->
-           <a href="/cdss?serviceman_id={{ sm.id }}" class="btn btn-primary">🤖 Создать план лечения</a>
     </div>
 </div>
 

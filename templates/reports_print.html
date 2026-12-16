@@ -15,7 +15,10 @@
                 <td>{{ r.serviceman.full_name }}</td>
                 <td>{{ r.diagnosis }}</td>
                 <td>{{ r.outcome or '—' }}</td>
-                <td>{{ r.doctor.username }}</td>
+                <td>
+                    {{ r.doctor.full_name or r.doctor.username }}
+                    {% if r.doctor.position %}<br><small>{{ r.doctor.position }}</small>{% endif %}
+                </td>
             </tr>
             {% endfor %}
         </tbody>
@@ -37,7 +40,10 @@
                 <td>{{ r.record_type }}</td>
                 <td>{{ r.diagnosis }}</td>
                 <td>{{ r.treatment or '—' }}</td>
-                <td>{{ r.doctor.username }}</td>
+                <td>
+                    {{ r.doctor.full_name or r.doctor.username }}
+                    {% if r.doctor.position %}<br><small>{{ r.doctor.position }}</small>{% endif %}
+                </td>
             </tr>
             {% endfor %}
         </tbody>

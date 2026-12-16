@@ -1,6 +1,9 @@
 {% extends "print_base.html" %}
 {% block content %}
 <h1>{{ title }}</h1>
+{% if period_text %}
+    <p style="text-align: center; font-size: 11pt; margin-top: -5px;">{{ period_text }}</p>
+{% endif %}
 
 {% if not records %}
 <p>Записей нет.</p>
@@ -24,6 +27,8 @@
             <td>
                 {% if journal_type == 'outpatient' %}
                     {{ r.visit_date.strftime('%d.%m.%Y') }}
+                {% elif r.visit_date %}
+                    {{ r.visit_date.strftime('%d.%m.%Y') }}
                 {% else %}
                     {{ r.created_at.strftime('%d.%m.%Y %H:%M') }}
                 {% endif %}
@@ -41,7 +46,10 @@
             {% else %}
             <td>{{ r.treatment or '—' }}</td>
             {% endif %}
-            <td>{{ r.doctor.username }}</td>
+            <td>
+                {{ r.doctor.full_name or r.doctor.username }}
+                {% if r.doctor.position %}<br><small>{{ r.doctor.position }}</small>{% endif %}
+            </td>
         </tr>
         {% endfor %}
     </tbody>

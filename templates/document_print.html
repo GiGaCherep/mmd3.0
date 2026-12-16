@@ -5,9 +5,15 @@
 
 <table>
     <tr><th style="width: 30%;">Гриф доступа</th><td>{{ doc.classification }}</td></tr>
-    <tr><th>Подразделение</th><td>{{ doc.target_unit.name if doc.target_unit else '—' }}</td></tr>
+    <tr><th>Подразделение</th><td>{{ doc.target_unit.name if doc.target_unit else (doc.unit or '—') }}</td></tr>
     <tr><th>Воинская часть</th><td>{{ doc.military_unit or '—' }}</td></tr>
-    <tr><th>Автор</th><td>{{ doc.author.username }} ({{ doc.author.role.name }})</td></tr>
+    <tr>
+        <th>Автор</th>
+        <td>
+            {{ doc.author.full_name or doc.author.username }}
+            {% if doc.author.position %} — {{ doc.author.position }}{% elif doc.author.role %} — {{ doc.author.role.name }}{% endif %}
+        </td>
+    </tr>
     <tr><th>Дата регистрации</th><td>{{ doc.created_at.strftime('%d.%m.%Y %H:%M') }}</td></tr>
 </table>
 
@@ -29,7 +35,10 @@
         {% for a in doc.approvals %}
         <tr>
             <td>{{ a.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
-            <td>{{ a.approver.username }}</td>
+            <td>
+                {{ a.approver.full_name or a.approver.username }}
+                {% if a.approver.position %} — {{ a.approver.position }}{% elif a.approver.role %} — {{ a.approver.role.name }}{% endif %}
+            </td>
             <td>{{ status_labels.get(a.from_status, a.from_status) }} → {{ status_labels.get(a.to_status, a.to_status) }}</td>
             <td>{{ a.comment or '—' }}</td>
         </tr>
@@ -41,7 +50,7 @@
 <h3>Подписи</h3>
 {% if doc.signatures %}
 <table>
-    <thead><tr><th>Дата</th><th>ФИО</th><th>Роль</th><th>Хеш</th></tr></thead>
+    <thead><tr><th>Дата</th><th>ФИО</th><th>Должность</th><th>Хеш</th></tr></thead>
     <tbody>
         {% for s in doc.signatures %}
         <tr>
@@ -59,7 +68,7 @@
 <div class="signature-block">
     <div>
         <p>УТВЕРЖДАЮ</p>
-        <p>{{ doc.author.role.name }} _________________ / {{ doc.author.username }} /</p>
+        <p>{{ doc.author.position or (doc.author.role.name if doc.author.role else '') }} _________________ / {{ doc.author.full_name or doc.author.username }} /</p>
         <p>"___" ____________ 20___ г.</p>
     </div>
 </div>
