@@ -1,21 +1,21 @@
 {% extends "base.html" %}
 
 {% block content %}
-{% if message %}<div class="alert alert-success">{{ message }}</div>{% endif %}
-{% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+<header class="main-header">
+    <h1>Структура подразделений</h1>
+</header>
 
-<div style="display: flex; gap: 2rem; flex-wrap: wrap; align-items: flex-start; margin-top: 20px;">
-    
-    <!-- Левая колонка: Форма добавления -->
+<div style="display: flex; gap: 2rem; flex-wrap: wrap; align-items: flex-start;">
+
     <div class="card" style="flex: 1; min-width: 300px; max-width: 400px;">
         <h2 style="margin-top: 0;">Добавить подразделение</h2>
         <form method="POST" action="/admin/structure">
-            
+
             <div class="field">
                 <label for="name">Название</label>
                 <input type="text" id="name" name="name" placeholder="1-я рота / 2-й полк" required>
             </div>
-            
+
             <div class="field">
                 <label for="unit_type">Тип</label>
                 <select id="unit_type" name="unit_type" required>
@@ -45,7 +45,6 @@
         </form>
     </div>
 
-    <!-- Правая колонка: Список подразделений -->
     <div class="card" style="flex: 2; min-width: 400px;">
         <h2 style="margin-top: 0;">Текущая структура</h2>
         <table>
@@ -82,8 +81,9 @@
                         {% endif %}
                     </td>
                     <td style="text-align: right;">
-                        <form method="POST" action="/admin/structure/{{ u.id }}/delete" class="inline-form" 
-                              onsubmit="return confirm('Вы уверены, что хотите удалить «{{ u.name }}»?');">
+                        <form method="POST" action="/admin/structure/{{ u.id }}/delete"
+                              class="inline-form js-confirm-form"
+                              data-confirm-text="Вы уверены, что хотите удалить «{{ u.name }}»?">
                             <button type="submit" class="btn btn-danger btn-small">Удалить</button>
                         </form>
                     </td>
@@ -99,4 +99,15 @@
         </table>
     </div>
 </div>
+
+<script>
+    document.addEventListener('submit', function (event) {
+        const form = event.target.closest('form.js-confirm-form');
+        if (!form) return;
+        const text = form.dataset.confirmText || 'Вы уверены?';
+        if (!window.confirm(text)) {
+            event.preventDefault();
+        }
+    });
+</script>
 {% endblock %}

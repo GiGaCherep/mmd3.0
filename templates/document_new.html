@@ -40,7 +40,7 @@
                 <option value="">--- Для всей части (без привязки) ---</option>
                 {% for u in units %}
                     <option value="{{ u.id }}">
-                        {{ u.name }} 
+                        {{ u.name }}
                         {% if u.unit_type == 'division' %}(Дивизия)
                         {% elif u.unit_type == 'regiment' %}(Полк)
                         {% elif u.unit_type == 'company' %}(Рота)
@@ -63,14 +63,19 @@
             </div>
             <div class="field">
                 <label for="author_id">Исполнитель (Автор) *</label>
-                <select id="author_id" name="author_id" required>
-                    {% for user in users %}
-                        <option value="{{ user.id }}">
-                            {{ user.full_name or user.username }}
-                            {% if user.position %} — {{ user.position }}{% elif user.role %} — {{ user.role.name }}{% endif %}
-                        </option>
-                    {% endfor %}
-                </select>
+                {% if current_user.role and current_user.role.name == 'admin' %}
+                    <select id="author_id" name="author_id" required>
+                        {% for user in users %}
+                            <option value="{{ user.id }}">
+                                {{ user.full_name or user.username }}{% if user.position %} — {{ user.position }}{% elif user.role %} — {{ user.role.name }}{% endif %}
+                            </option>
+                        {% endfor %}
+                    </select>
+                {% else %}
+                    <input type="hidden" id="author_id" name="author_id" value="{{ current_user.id }}">
+                    <input type="text" value="{{ current_user.full_name or current_user.username }}{% if current_user.position %} — {{ current_user.position }}{% endif %}" disabled>
+                    <div class="hint">Автор документа — текущий пользователь.</div>
+                {% endif %}
             </div>
         </div>
 

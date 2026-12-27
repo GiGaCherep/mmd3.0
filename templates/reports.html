@@ -24,6 +24,40 @@
     .filter-form .field { margin-bottom: 0; flex: 1; min-width: 150px; }
 </style>
 
+<!-- Блок «Отчёт по подразделению (для командира)» (ТЗ 1.17) -->
+<div class="card" style="margin-bottom: 2rem;">
+    <h2 style="margin-top: 0;">Отчёт по подразделению (для командира)</h2>
+    <form action="/reports/unit" method="get" style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end;">
+        <div class="field" style="margin: 0; flex: 2; min-width: 220px;">
+            <label for="unit_id">Подразделение</label>
+            <select id="unit_id" name="unit_id" required>
+                <option value="">— выберите подразделение —</option>
+                {% for u in units %}
+                    <option value="{{ u.id }}">{{ u.name }} ({{ u.unit_type }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="field" style="margin: 0; flex: 1; min-width: 150px;">
+            <label for="unit_start_date">Дата с:</label>
+            <input type="date" id="unit_start_date" name="start_date" value="{{ start_date }}">
+        </div>
+        <div class="field" style="margin: 0; flex: 1; min-width: 150px;">
+            <label for="unit_end_date">Дата по:</label>
+            <input type="date" id="unit_end_date" name="end_date" value="{{ end_date }}">
+        </div>
+        <div class="field" style="margin: 0; flex: 1; min-width: 200px;">
+            <label for="include_children">Вложенные подразделения</label>
+            <select id="include_children" name="include_children">
+                <option value="1" selected>Включая вложенные</option>
+                <option value="0">Только это подразделение</option>
+            </select>
+        </div>
+        <div style="display: flex; gap: 10px; align-items: flex-end;">
+            <button type="submit" class="btn btn-primary">Сформировать отчёт</button>
+        </div>
+    </form>
+</div>
+
 <form action="/reports" method="get" class="filter-form">
     <div class="field">
         <label for="report_type">Показать:</label>
@@ -62,7 +96,7 @@
             <a href="/reports/export?report_type=outpatient&start_date={{ start_date }}&end_date={{ end_date }}" class="btn btn-danger btn-small">📄 Скачать PDF</a>
         </div>
     </div>
-    
+
     {% if not outpatients %}
         <p class="muted">Нет данных за выбранный период.</p>
     {% else %}
@@ -79,8 +113,10 @@
                     <td>{{ r.diagnosis }}</td>
                     <td>{{ r.outcome or '—' }}</td>
                     <td>
-                        {{ r.doctor.full_name or r.doctor.username }}
-                        {% if r.doctor.position %}<br><span class="muted">{{ r.doctor.position }}</span>{% endif %}
+                        {% if r.doctor %}
+                            {{ r.doctor.full_name or r.doctor.username }}
+                            {% if r.doctor.position %}<br><span class="muted">{{ r.doctor.position }}</span>{% endif %}
+                        {% else %}—{% endif %}
                     </td>
                 </tr>
                 {% endfor %}
@@ -101,7 +137,7 @@
             <a href="/reports/export?report_type=medical&start_date={{ start_date }}&end_date={{ end_date }}" class="btn btn-danger btn-small">📄 Скачать PDF</a>
         </div>
     </div>
-    
+
     {% if not medicals %}
         <p class="muted">Нет данных за выбранный период.</p>
     {% else %}
@@ -119,8 +155,10 @@
                     <td>{{ r.diagnosis }}</td>
                     <td>{{ r.treatment or '—' }}</td>
                     <td>
-                        {{ r.doctor.full_name or r.doctor.username }}
-                        {% if r.doctor.position %}<br><span class="muted">{{ r.doctor.position }}</span>{% endif %}
+                        {% if r.doctor %}
+                            {{ r.doctor.full_name or r.doctor.username }}
+                            {% if r.doctor.position %}<br><span class="muted">{{ r.doctor.position }}</span>{% endif %}
+                        {% else %}—{% endif %}
                     </td>
                 </tr>
                 {% endfor %}
@@ -141,7 +179,7 @@
             <a href="/reports/export?report_type=meds&start_date={{ start_date }}&end_date={{ end_date }}" class="btn btn-danger btn-small">📄 Скачать PDF</a>
         </div>
     </div>
-    
+
     {% if not meds %}
         <p class="muted">Нет данных за выбранный период.</p>
     {% else %}
@@ -154,7 +192,7 @@
                 <tr>
                     <td>{{ loop.index }}</td>
                     <td>{{ t.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
-                    <td>{{ t.medication.name }}</td>
+                    <td>{% if t.medication %}{{ t.medication.name }}{% else %}—{% endif %}</td>
                     <td>
                         {% if t.serviceman %}
                             <a href="/servicemen/{{ t.serviceman.id }}" class="username-link">{{ t.serviceman.full_name }}</a>
@@ -165,8 +203,10 @@
                     <td><span class="text-danger">{{ t.amount }} шт.</span></td>
                     <td>{{ t.reason }}</td>
                     <td>
-                        {{ t.user.full_name or t.user.username }}
-                        {% if t.user.position %}<br><span class="muted">{{ t.user.position }}</span>{% endif %}
+                        {% if t.user %}
+                            {{ t.user.full_name or t.user.username }}
+                            {% if t.user.position %}<br><span class="muted">{{ t.user.position }}</span>{% endif %}
+                        {% else %}—{% endif %}
                     </td>
                 </tr>
                 {% endfor %}

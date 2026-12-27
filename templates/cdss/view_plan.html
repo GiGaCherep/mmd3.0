@@ -57,8 +57,12 @@
             <tr>
                 <th>Врач</th>
                 <td>
-                    {{ treatment.doctor.full_name or treatment.doctor.username }}
-                    {% if treatment.doctor.position %} — {{ treatment.doctor.position }}{% elif treatment.doctor.role %} — {{ treatment.doctor.role.name }}{% endif %}
+                    {% if treatment.doctor %}
+                        {{ treatment.doctor.full_name or treatment.doctor.username }}
+                        {% if treatment.doctor.position %} — {{ treatment.doctor.position }}{% elif treatment.doctor.role %} — {{ treatment.doctor.role.name }}{% endif %}
+                    {% else %}
+                        —
+                    {% endif %}
                 </td>
             </tr>
             <tr>

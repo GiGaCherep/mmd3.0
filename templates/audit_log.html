@@ -7,7 +7,7 @@
 
 <div class="card">
     <p class="muted" style="margin-top: 0;">Последние 200 действий в системе. Отображаются только для администраторов.</p>
-    
+
     <div class="table-wrapper">
         <table>
             <thead>
@@ -26,15 +26,21 @@
                         {{ log.created_at.strftime('%d.%m.%Y %H:%M:%S') }}
                     </td>
                     <td>
-                        <strong>{{ log.actor.username if log.actor else 'Система' }}</strong>
-                        <br>
-                        <span class="muted">{{ log.actor.role.name if log.actor and log.actor.role else '' }}</span>
+                        {% if log.actor %}
+                            <strong>{{ log.actor.full_name or log.actor.username }}</strong>
+                            <br>
+                            <span class="muted">{{ log.actor.position or (log.actor.role.name if log.actor.role else '') }}</span>
+                        {% else %}
+                            <strong>Система</strong>
+                        {% endif %}
                     </td>
                     <td>
                         {% if log.action == 'document.create' %}
                             <span class="badge badge-success">Создание документа</span>
                         {% elif log.action == 'document.view' %}
                             <span class="badge badge-muted">Просмотр документа</span>
+                        {% elif log.action == 'document.print' %}
+                            <span class="badge badge-muted">Печать документа</span>
                         {% elif log.action == 'document.status_change' %}
                             <span class="badge badge-warning">Смена статуса</span>
                         {% elif log.action == 'document.sign' %}
@@ -43,10 +49,26 @@
                             <span class="badge badge-warning">Выдача лекарства</span>
                         {% elif log.action == 'medication.create' %}
                             <span class="badge badge-success">Новый препарат</span>
+                        {% elif log.action == 'medication.edit' %}
+                            <span class="badge badge-primary">Изменение препарата</span>
+                        {% elif log.action == 'medication.stock_update' %}
+                            <span class="badge badge-warning">Изменение остатка</span>
+                        {% elif log.action == 'medication.sync' %}
+                            <span class="badge badge-primary">Синхронизация препарата</span>
                         {% elif log.action == 'medication.delete' %}
                             <span class="badge badge-danger">Удаление препарата</span>
+                        {% elif log.action == 'cdss.create_plan' %}
+                            <span class="badge badge-success">План лечения (создан)</span>
+                        {% elif log.action == 'cdss.edit_plan' %}
+                            <span class="badge badge-primary">План лечения (изменён)</span>
                         {% elif log.action == 'user.create' or log.action == 'user.edit' %}
                             <span class="badge badge-primary">Действие с пользователем</span>
+                        {% elif log.action == 'user.change_password' %}
+                            <span class="badge badge-primary">Смена пароля</span>
+                        {% elif log.action == 'backup.export' %}
+                            <span class="badge badge-muted">Экспорт бэкапа</span>
+                        {% elif log.action == 'backup.import' %}
+                            <span class="badge badge-warning">Импорт бэкапа</span>
                         {% elif log.action == 'login' %}
                             <span class="badge badge-success">Вход в систему</span>
                         {% elif log.action == 'login_failed' %}

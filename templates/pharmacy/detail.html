@@ -28,6 +28,9 @@
     .sync-status { font-size: 0.9rem; color: #004d40; }
 </style>
 
+{% set cur = med.current_stock or 0 %}
+{% set mn = med.min_stock if med.min_stock is not none else 10 %}
+
 <header class="main-header">
     <a href="/pharmacy" class="btn btn-secondary">← Назад в аптеку</a>
     <span class="badge badge-muted">ID препарата: {{ med.id }}</span>
@@ -42,13 +45,14 @@
         </p>
     </div>
     <div>
-        {% if med.current_stock > 10 %}
-            <span class="badge badge-success stock-badge">На складе: {{ med.current_stock }} шт.</span>
-        {% elif med.current_stock > 0 %}
-            <span class="badge badge-warning stock-badge">Осталось: {{ med.current_stock }} шт.</span>
+        {% if cur > mn %}
+            <span class="badge badge-success stock-badge">На складе: {{ cur }} шт.</span>
+        {% elif cur > 0 %}
+            <span class="badge badge-warning stock-badge">Осталось: {{ cur }} шт.</span>
         {% else %}
             <span class="badge badge-danger stock-badge">Нет в наличии</span>
         {% endif %}
+        <div class="muted" style="margin-top: .4rem; text-align: right;">Мин. запас: {{ mn }} шт.</div>
     </div>
 </div>
 
@@ -63,10 +67,10 @@
             ⚠️ Информация из интернета ещё не загружалась.
         {% endif %}
     </div>
-    <div style="display: flex; gap: 10px;">
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
         <a href="/pharmacy/{{ med.id }}/edit" class="btn btn-secondary">✏️ Редактировать</a>
         <form action="/pharmacy/{{ med.id }}/sync" method="post" style="display: inline;">
-            <button type="submit" class="btn btn-primary">🔄 Обновить из интернета</button>
+            <button type="submit" class="btn btn-primary" title="Работает только при включённом внешнем справочнике">🔄 Обновить из интернета</button>
         </form>
         <button type="button" class="btn btn-danger" onclick="openDeleteModal()">🗑️ Удалить</button>
     </div>
@@ -97,12 +101,17 @@
             <ul style="padding-left: 1.2rem; margin: 0; font-size: 0.9rem;">
                 {% for t in transactions %}
                 <li style="margin-bottom: 0.5rem;">
-                    <strong>{{ t.created_at.strftime('%d.%m.%Y %H:%M') }}</strong>: 
+                    <strong>{{ t.created_at.strftime('%d.%m.%Y %H:%M') }}</strong>:
                     <span class="{% if t.amount > 0 %}text-success{% else %}text-danger{% endif %}">
                         {% if t.amount > 0 %}+{% endif %}{{ t.amount }} шт.
                     </span>
                     <span class="muted">
-                        ({{ t.reason }} — {{ t.user.full_name or t.user.username }}{% if t.user.position %}, {{ t.user.position }}{% endif %})
+                        ({{ t.reason or '—' }} —
+                        {% if t.user %}
+                            {{ t.user.full_name or t.user.username }}{% if t.user.position %}, {{ t.user.position }}{% endif %}
+                        {% else %}
+                            —
+                        {% endif %})
                     </span>
                 </li>
                 {% endfor %}
@@ -114,7 +123,7 @@
 </div>
 
 <div class="alert alert-warning" style="margin-top: 2rem; font-size: 0.9rem;">
-    <strong>Медицинское предупреждение:</strong> Данные о препарате загружены автоматически из справочника. Перед назначением обязательно сверьте дозировку и совместимость с историей болезни военнослужащего.
+    <strong>Медицинское предупреждение:</strong> Сверьте дозировку и совместимость препарата с историей болезни военнослужащего перед назначением.
 </div>
 
 <div id="delete-med-modal" class="modal-backdrop" style="display:none;">

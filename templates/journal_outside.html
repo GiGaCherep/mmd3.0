@@ -19,11 +19,13 @@
         <label for="end_date">Дата по:</label>
         <input type="date" id="end_date" name="end_date" value="{{ end_date }}">
     </div>
-    <div class="field" style="margin: 0; flex: 1; min-width: 150px;">
+    <div class="field" style="margin: 0; flex: 1; min-width: 200px;">
         <label for="sort">Сортировка:</label>
         <select id="sort" name="sort">
-            <option value="desc" {% if sort == 'desc' %}selected{% endif %}>Новые сверху</option>
-            <option value="asc" {% if sort == 'asc' %}selected{% endif %}>Старые сверху</option>
+            <option value="date_desc" {% if sort in ('desc', 'date_desc') %}selected{% endif %}>Новые сверху (по дате)</option>
+            <option value="date_asc" {% if sort in ('asc', 'date_asc') %}selected{% endif %}>Старые сверху (по дате)</option>
+            <option value="unit_asc" {% if sort == 'unit_asc' %}selected{% endif %}>По подразделению (А–Я)</option>
+            <option value="unit_desc" {% if sort == 'unit_desc' %}selected{% endif %}>По подразделению (Я–А)</option>
         </select>
     </div>
     <div style="display: flex; gap: 10px; align-items: flex-end;">
@@ -61,14 +63,18 @@
                 </td>
                 <td>
                     <a href="/servicemen/{{ r.serviceman.id }}" class="username-link"><strong>{{ r.serviceman.full_name }}</strong></a><br>
-                    <span class="muted">{{ r.serviceman.rank }}, {{ r.serviceman.service_number }}</span>
+                    <span class="muted">{{ r.serviceman.rank }}, {{ r.serviceman.unit }}{% if r.serviceman.service_number %}, {{ r.serviceman.service_number }}{% endif %}</span>
                 </td>
                 <td>{{ r.diagnosis }}</td>
                 <td>{{ r.treatment or '—' }}</td>
                 <td>{{ r.outcome or '—' }}</td>
                 <td>
-                    {{ r.doctor.full_name or r.doctor.username }}
-                    {% if r.doctor.position %}<br><span class="muted">{{ r.doctor.position }}</span>{% endif %}
+                    {% if r.doctor %}
+                        {{ r.doctor.full_name or r.doctor.username }}
+                        {% if r.doctor.position %}<br><span class="muted">{{ r.doctor.position }}</span>{% endif %}
+                    {% else %}
+                        —
+                    {% endif %}
                 </td>
             </tr>
             {% endfor %}

@@ -82,33 +82,41 @@
     </form>
 </div>
 
-<!-- Модальное окно быстрого добавления -->
 <div id="quick-add-modal" class="modal-backdrop hidden">
     <div class="modal">
         <h3>Быстрое добавление военнослужащего</h3>
         <div id="modal-error" class="alert alert-error hidden"></div>
-        
+
         <div class="field">
             <label for="qa_full_name">ФИО *</label>
             <input type="text" id="qa_full_name" placeholder="Иванов Иван Иванович">
         </div>
-        
+
         <div class="field-row">
             <div class="field">
                 <label for="qa_rank">Звание *</label>
                 <input type="text" id="qa_rank" placeholder="Рядовой">
             </div>
             <div class="field">
-                <label for="qa_unit">Подразделение *</label>
-                <input type="text" id="qa_unit" placeholder="1-й взвод">
+                <label for="qa_unit_id">Подразделение *</label>
+                <select id="qa_unit_id">
+                    <option value="">— выберите подразделение —</option>
+                    {% for u in units %}
+                        <option value="{{ u.id }}" data-name="{{ u.name }}">{{ u.name }}</option>
+                    {% endfor %}
+                </select>
             </div>
         </div>
+
+        {% if not units %}
+        <div class="hint" style="margin-bottom: .5rem;">Структура подразделений пуста. Создайте её в разделе «Администрирование → Структура частей».</div>
+        {% endif %}
 
         <div class="field">
             <label for="qa_service_number">Номер жетона</label>
             <input type="text" id="qa_service_number" placeholder="АБ-123456 (необязательно)">
         </div>
-        
+
         <div class="modal-actions">
             <button type="button" class="btn btn-secondary" onclick="closeModal()">Отмена</button>
             <button type="button" class="btn btn-primary" onclick="saveQuickAdd()">Добавить и выбрать</button>
@@ -130,11 +138,14 @@
     async function saveQuickAdd() {
         const fullName = document.getElementById('qa_full_name').value.trim();
         const rank = document.getElementById('qa_rank').value.trim();
-        const unit = document.getElementById('qa_unit').value.trim();
+        const unitSelect = document.getElementById('qa_unit_id');
+        const unitId = unitSelect.value;
+        const unitOption = unitSelect.options[unitSelect.selectedIndex];
+        const unitName = unitOption ? (unitOption.dataset.name || '') : '';
         const serviceNumber = document.getElementById('qa_service_number').value.trim();
         const errorDiv = document.getElementById('modal-error');
 
-        if (!fullName || !rank || !unit) {
+        if (!fullName || !rank || !unitId) {
             errorDiv.textContent = "Заполните обязательные поля (*)";
             errorDiv.classList.remove('hidden');
             return;
@@ -147,8 +158,9 @@
                 body: JSON.stringify({
                     full_name: fullName,
                     rank: rank,
-                    unit: unit,
-                    service_number: serviceNumber 
+                    unit: unitName,
+                    unit_id: parseInt(unitId, 10),
+                    service_number: serviceNumber
                 })
             });
 
@@ -160,17 +172,17 @@
             }
 
             const newSm = await response.json();
-            
+
             const select = document.getElementById('serviceman_id');
             const option = document.createElement('option');
             option.value = newSm.id;
-            
+
             const jeton = newSm.service_number ? newSm.service_number : 'без жетона';
             option.text = `${newSm.full_name} (${newSm.rank}, ${newSm.unit}, ${jeton})`;
-            
+
             select.appendChild(option);
             select.value = newSm.id;
-            
+
             closeModal();
         } catch (error) {
             errorDiv.textContent = error.message;

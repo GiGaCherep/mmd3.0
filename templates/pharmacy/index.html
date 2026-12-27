@@ -5,7 +5,9 @@
     <h1>Аптека и склад</h1>
     <div style="display: flex; gap: 10px; flex-wrap: wrap;">
         <a href="/pharmacy/replenishment" class="btn btn-danger">⚠️ Требуют пополнения</a>
-        <a href="/pharmacy/settings" class="btn btn-secondary">⚙️ Настройки склада</a>
+        {% if current_user and current_user.role and current_user.role.name == 'admin' %}
+            <a href="/pharmacy/settings" class="btn btn-secondary">⚙️ Настройки склада</a>
+        {% endif %}
         <a href="/pharmacy/ai-search" class="btn btn-secondary">🩺 Подбор лечения</a>
         <a href="/pharmacy/new" class="btn btn-primary">+ Добавить препарат</a>
     </div>
@@ -18,10 +20,9 @@
     .badge-ok { background-color: #198754; color: white; }
 </style>
 
-<!-- Форма поиска, фильтрации и сортировки -->
 <form action="/pharmacy" method="get" style="display: flex; gap: 10px; margin-bottom: 2rem; flex-wrap: wrap;">
     <input type="text" name="q" value="{{ q }}" placeholder="Поиск по названию, описанию или показаниям..." class="search-input" style="flex: 2; min-width: 200px;">
-    
+
     <select name="category_id" class="search-input" style="flex: 1; min-width: 150px; padding: 0.6rem; border: 1px solid #ccc; border-radius: 4px;">
         <option value="">Все группы</option>
         {% for c in categories %}
@@ -41,14 +42,13 @@
     {% endif %}
 </form>
 
-<!-- Результат умного подбора -->
 {% if ai_result %}
     <div class="card" style="border-left: 4px solid #005f73; margin-bottom: 2rem;">
         <h2>Результат подбора по запросу: «{{ q }}»</h2>
         <p style="font-size: 1.1rem; font-weight: bold; color: #005f73;">
             Предполагаемый диагноз: {{ ai_result.diagnosis }}
         </p>
-        
+
         {% if ai_result.medications %}
             <h3>Рекомендуемые препараты:</h3>
             <table>
@@ -77,7 +77,6 @@
     </div>
 {% endif %}
 
-<!-- Список препаратов -->
 {% if medications %}
 <div class="card" style="padding: 0; overflow: hidden;">
     <table>
@@ -93,12 +92,14 @@
         </thead>
         <tbody>
             {% for med in medications %}
-            <tr {% if med.current_stock <= med.min_stock %}class="row-critical"{% endif %}>
+            {% set cur = med.current_stock or 0 %}
+            {% set mn = med.min_stock if med.min_stock is not none else 10 %}
+            <tr {% if cur <= mn %}class="row-critical"{% endif %}>
                 <td>
                     <a href="/pharmacy/{{ med.id }}" class="username-link" style="font-size: 1.05rem;">
                         <strong>{{ med.name }}</strong>
                     </a><br>
-                    <span class="muted">{{ med.dosage }}</span>
+                    <span class="muted">{{ med.dosage or '' }}</span>
                 </td>
                 <td>
                     {% if med.category %}<span class="badge badge-primary">{{ med.category.name }}</span>{% else %}—{% endif %}
@@ -107,16 +108,16 @@
                     {% if med.location %}{{ med.location.name }}{% else %}—{% endif %}
                 </td>
                 <td style="text-align: center;">
-                    {% if med.current_stock == 0 %}
+                    {% if cur == 0 %}
                         <span class="badge badge-critical">Нет в наличии</span>
-                    {% elif med.current_stock <= med.min_stock %}
-                        <span class="badge badge-low" title="Остаток ниже минимального!">⚠️ {{ med.current_stock }} шт.</span>
+                    {% elif cur <= mn %}
+                        <span class="badge badge-low" title="Остаток ниже минимального!">⚠️ {{ cur }} шт.</span>
                     {% else %}
-                        <span class="badge badge-ok">{{ med.current_stock }} шт.</span>
+                        <span class="badge badge-ok">{{ cur }} шт.</span>
                     {% endif %}
                 </td>
                 <td style="text-align: center; color: #666;">
-                    {{ med.min_stock }} шт.
+                    {{ mn }} шт.
                 </td>
                 <td>
                     <form action="/pharmacy/{{ med.id }}/stock" method="post" class="inline-form" style="display: flex; gap: 5px;">

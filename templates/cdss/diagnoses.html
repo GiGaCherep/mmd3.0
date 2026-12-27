@@ -7,13 +7,13 @@
         <input type="hidden" name="serviceman_id" value="{{ serviceman_id }}">
         {% for diag in diagnoses %}
         <div class="field" style="display:flex; align-items:center; gap:10px;">
-            <input type="checkbox" name="diagnoses" value="{{ diag }}" id="diag_{{ loop.index }}" style="width:20px;height:20px;">
+            <input type="checkbox" name="diagnoses" value="{{ diag }}" id="diag_{{ loop.index }}" required style="width:20px;height:20px;">
             <label for="diag_{{ loop.index }}" style="margin:0; font-weight:bold; font-size:1.1rem;">{{ diag }}</label>
         </div>
         {% endfor %}
         <div class="edit-actions" style="margin-top: 2rem;">
             <button type="submit" class="btn btn-primary">Найти препараты</button>
-            <a href="/cdss?serviceman_id={{ serviceman_id }}" class="btn btn-secondary">Назад</a>
+            <a href="/cdss{% if serviceman_id %}?serviceman_id={{ serviceman_id }}{% endif %}" class="btn btn-secondary">Назад</a>
         </div>
     </form>
 </div>

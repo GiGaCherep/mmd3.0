@@ -1,0 +1,311 @@
+{% extends "base.html" %}
+
+{% block content %}
+<header class="main-header">
+    <h1>Отчёт по подразделению{% if unit %}: {{ unit.name }}{% endif %}</h1>
+    <div class="no-print" style="display: flex; gap: 10px; flex-wrap: wrap;">
+        {% if unit %}
+            <a href="/reports/unit/print?unit_id={{ unit.id }}&start_date={{ start_date }}&end_date={{ end_date }}&include_children={{ include_children }}" target="_blank" class="btn btn-secondary">🖨️ Печать отчёта</a>
+        {% endif %}
+        <a href="/reports" class="btn btn-secondary">← К отчётам</a>
+    </div>
+</header>
+
+{% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+
+<div class="card no-print" style="margin-bottom: 2rem;">
+    <h2 style="margin-top: 0;">Выбор подразделения и периода</h2>
+    <form action="/reports/unit" method="get" style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end;">
+        <div class="field" style="margin: 0; flex: 2; min-width: 220px;">
+            <label for="unit_id">Подразделение</label>
+            <select id="unit_id" name="unit_id" required>
+                <option value="">— выберите подразделение —</option>
+                {% for u in units %}
+                    <option value="{{ u.id }}" {% if unit and unit.id == u.id %}selected{% endif %}>
+                        {{ u.name }} ({{ u.unit_type }})
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="field" style="margin: 0; flex: 1; min-width: 150px;">
+            <label for="start_date">Дата с:</label>
+            <input type="date" id="start_date" name="start_date" value="{{ start_date }}">
+        </div>
+        <div class="field" style="margin: 0; flex: 1; min-width: 150px;">
+            <label for="end_date">Дата по:</label>
+            <input type="date" id="end_date" name="end_date" value="{{ end_date }}">
+        </div>
+        <div class="field" style="margin: 0; flex: 1; min-width: 200px;">
+            <label for="include_children">Вложенные подразделения</label>
+            <select id="include_children" name="include_children">
+                <option value="1" {% if include_children == '1' %}selected{% endif %}>Включая вложенные</option>
+                <option value="0" {% if include_children == '0' %}selected{% endif %}>Только это подразделение</option>
+            </select>
+        </div>
+        <div style="display: flex; gap: 10px; align-items: flex-end;">
+            <button type="submit" class="btn btn-primary">Сформировать</button>
+        </div>
+    </form>
+</div>
+
+{% if not unit %}
+    <div class="card">
+        <p class="muted">Выберите подразделение из списка и нажмите «Сформировать», чтобы получить отчёт.</p>
+    </div>
+{% else %}
+    <div class="card" style="margin-bottom: 1.5rem;">
+        <h2 style="margin-top: 0;">Сведения</h2>
+        <table>
+            <tbody>
+                <tr><th style="width: 220px;">Подразделение</th><td>{{ unit.name }}</td></tr>
+                <tr>
+                    <th>Тип</th>
+                    <td>
+                        {% if unit.unit_type == 'division' %}Дивизия
+                        {% elif unit.unit_type == 'regiment' %}Полк
+                        {% elif unit.unit_type == 'company' %}Рота
+                        {% elif unit.unit_type == 'medpoint' %}Медпункт
+                        {% else %}{{ unit.unit_type }}{% endif %}
+                    </td>
+                </tr>
+                <tr>
+                    <th>Период</th>
+                    <td>
+                        {% if start_date or end_date %}
+                            с {{ start_date or '...' }} по {{ end_date or '...' }}
+                        {% else %}
+                            за всё время
+                        {% endif %}
+                    </td>
+                </tr>
+                <tr>
+                    <th>Вложенные подразделения</th>
+                    <td>{% if include_children == '1' %}включены{% else %}не включены{% endif %}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <section class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-value">{{ data.counts.servicemen }}</div>
+            <div class="stat-label">Военнослужащих</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ data.counts.medicals }}</div>
+            <div class="stat-label">Медзаписей</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ data.counts.outpatients }}</div>
+            <div class="stat-label">Амбулаторных записей</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ data.counts.dispenses }}</div>
+            <div class="stat-label">Выдач лекарств</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ data.counts.plans }}</div>
+            <div class="stat-label">Планов CDSS</div>
+        </div>
+    </section>
+
+    <div class="card" style="margin-bottom: 1.5rem;">
+        <h2 style="margin-top: 0;">Личный состав ({{ data.servicemen|length }})</h2>
+        {% if not data.servicemen %}
+            <p class="muted">Военнослужащих в выбранных подразделениях нет.</p>
+        {% else %}
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ФИО</th>
+                            <th>Звание</th>
+                            <th>Номер жетона</th>
+                            <th>Группа крови</th>
+                            <th>Аллергии</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for sm in data.servicemen %}
+                        <tr>
+                            <td><a href="/servicemen/{{ sm.id }}" class="username-link">{{ sm.full_name }}</a></td>
+                            <td>{{ sm.rank }}</td>
+                            <td>{{ sm.service_number or '—' }}</td>
+                            <td>{{ sm.blood_type or '—' }}</td>
+                            <td>{{ sm.allergies or '—' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="card" style="margin-bottom: 1.5rem;">
+        <h2 style="margin-top: 0;">Медицинские записи ({{ data.medicals|length }})</h2>
+        {% if not data.medicals %}
+            <p class="muted">Медицинских записей за период нет.</p>
+        {% else %}
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Дата</th>
+                            <th>Военнослужащий</th>
+                            <th>Диагноз</th>
+                            <th>Помощь</th>
+                            <th>Врач</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in data.medicals %}
+                        <tr>
+                            <td>
+                                {% if r.visit_date %}
+                                    {{ r.visit_date.strftime('%d.%m.%Y') }}
+                                {% else %}
+                                    {{ r.created_at.strftime('%d.%m.%Y') }}
+                                {% endif %}
+                            </td>
+                            <td>{{ r.serviceman.full_name if r.serviceman else '—' }}</td>
+                            <td>
+                                {{ r.diagnosis }}
+                                {% if r.icd_code %}<br><code>{{ r.icd_code }}</code>{% endif %}
+                            </td>
+                            <td>{{ r.treatment or '—' }}</td>
+                            <td>
+                                {% if r.doctor %}
+                                    {{ r.doctor.full_name or r.doctor.username }}
+                                    {% if r.doctor.position %}<br><span class="muted">{{ r.doctor.position }}</span>{% endif %}
+                                {% else %}—{% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="card" style="margin-bottom: 1.5rem;">
+        <h2 style="margin-top: 0;">Амбулаторные записи ({{ data.outpatients|length }})</h2>
+        {% if not data.outpatients %}
+            <p class="muted">Амбулаторных записей за период нет.</p>
+        {% else %}
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Дата</th>
+                            <th>Военнослужащий</th>
+                            <th>Диагноз</th>
+                            <th>Лечение</th>
+                            <th>Исход</th>
+                            <th>Врач</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in data.outpatients %}
+                        <tr>
+                            <td>{{ r.visit_date.strftime('%d.%m.%Y') }}</td>
+                            <td>{{ r.serviceman.full_name if r.serviceman else '—' }}</td>
+                            <td>
+                                {{ r.diagnosis }}
+                                {% if r.icd_code %}<br><code>{{ r.icd_code }}</code>{% endif %}
+                            </td>
+                            <td>{{ r.treatment or '—' }}</td>
+                            <td>{{ r.outcome or '—' }}</td>
+                            <td>
+                                {% if r.doctor %}
+                                    {{ r.doctor.full_name or r.doctor.username }}
+                                    {% if r.doctor.position %}<br><span class="muted">{{ r.doctor.position }}</span>{% endif %}
+                                {% else %}—{% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="card" style="margin-bottom: 1.5rem;">
+        <h2 style="margin-top: 0;">Выдача медикаментов ({{ data.dispenses|length }})</h2>
+        {% if not data.dispenses %}
+            <p class="muted">Выдачи медикаментов за период нет.</p>
+        {% else %}
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Дата</th>
+                            <th>Военнослужащий</th>
+                            <th>Препарат</th>
+                            <th>Кол-во</th>
+                            <th>Причина</th>
+                            <th>Кто выдал</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for t in data.dispenses %}
+                        <tr>
+                            <td>{{ t.created_at.strftime('%d.%m.%Y') }}</td>
+                            <td>{{ t.serviceman.full_name if t.serviceman else '—' }}</td>
+                            <td>{{ t.medication.name if t.medication else '—' }}</td>
+                            <td><span class="text-danger">{{ t.amount }} шт.</span></td>
+                            <td>{{ t.reason }}</td>
+                            <td>
+                                {% if t.user %}
+                                    {{ t.user.full_name or t.user.username }}
+                                    {% if t.user.position %}<br><span class="muted">{{ t.user.position }}</span>{% endif %}
+                                {% else %}—{% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="card" style="margin-bottom: 1.5rem;">
+        <h2 style="margin-top: 0;">Планы лечения CDSS ({{ data.plans|length }})</h2>
+        {% if not data.plans %}
+            <p class="muted">Планов лечения за период нет.</p>
+        {% else %}
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Дата</th>
+                            <th>Военнослужащий</th>
+                            <th>Диагнозы</th>
+                            <th>Врач</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in data.plans %}
+                        <tr>
+                            <td>{{ p.date.strftime('%d.%m.%Y') if p.date else '—' }}</td>
+                            <td>{{ p.serviceman }}</td>
+                            <td>{{ p.diagnoses }}</td>
+                            <td>{{ p.doctor }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <div class="signature-block" style="margin-top: 0;">
+            <div>
+                <p>Начальник медицинской службы _________________ / _________________ /</p>
+                <p>Командир подразделения _________________ / _________________ /</p>
+                <p>"___" ____________ 20___ г.</p>
+            </div>
+        </div>
+    </div>
+{% endif %}
+{% endblock %}

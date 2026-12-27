@@ -1,5 +1,6 @@
 import sys
 from pathlib import Path
+from contextlib import asynccontextmanager
 
 SRC_DIR = Path(__file__).resolve().parent
 if str(SRC_DIR) not in sys.path:
@@ -11,7 +12,7 @@ from fastapi.responses import RedirectResponse, FileResponse
 from fastapi.exception_handlers import http_exception_handler
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from core.config import STATIC_DIR, UPLOADS_DIR
+from core.config import STATIC_DIR, UPLOADS_DIR, APP_DIR
 from routers import (
     auth, dashboard, documents, servicemen, medical,
     pharmacy, admin, api, profile, analytics, cdss
@@ -35,10 +36,11 @@ def init_app() -> None:
         if not db.query(User).first():
             admin_role = db.query(Role).filter(Role.name == "admin").first()
             if admin_role:
-                default_pass = "Admin123456!"
+                import secrets
+                bootstrap_pass = secrets.token_urlsafe(16)
                 db.add(User(
                     username="admin",
-                    password_hash=get_password_hash(default_pass),
+                    password_hash=get_password_hash(bootstrap_pass),
                     full_name="Администратор системы",
                     rank="",
                     position="Системный администратор",
@@ -46,17 +48,35 @@ def init_app() -> None:
                     is_active=True,
                 ))
                 db.commit()
+
+                pw_file = APP_DIR / "ADMIN_PASSWORD.txt"
+                try:
+                    pw_file.write_text(
+                        f"Логин: admin\nПароль: {bootstrap_pass}\n"
+                        f"Смените пароль после первого входа и удалите этот файл.\n",
+                        encoding="utf-8",
+                    )
+                except Exception:
+                    pass
+
                 print("=" * 60)
                 print("Создан администратор по умолчанию!")
                 print("Логин:  admin")
-                print(f"Пароль: {default_pass}")
-                print("ОБЯЗАТЕЛЬНО СМЕНИТЕ ПАРОЛЬ ПОСЛЕ ВХОДА!")
+                print(f"Пароль: {bootstrap_pass}")
+                print(f"Пароль также записан в: {pw_file}")
+                print("ОБЯЗАТЕЛЬНО СМЕНИТЕ ПАРОЛЬ И УДАЛИТЕ ADMIN_PASSWORD.txt!")
                 print("=" * 60)
     finally:
         db.close()
 
 
-app = FastAPI(title="Military Med Docs")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_app()
+    yield
+
+
+app = FastAPI(title="Military Med Docs", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 app.mount("/uploads", StaticFiles(directory=str(UPLOADS_DIR)), name="uploads")
 
@@ -97,8 +117,6 @@ if __name__ == "__main__":
     from threading import Timer
     import uvicorn
     from core.config import APP_HOST, APP_PORT
-
-    init_app()
 
     def get_local_ip() -> str:
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)

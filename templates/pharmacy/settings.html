@@ -8,16 +8,15 @@
 
 <style>
     .settings-list { list-style: none; padding: 0; margin: 0; }
-    .settings-item { 
-        display: flex; justify-content: space-between; align-items: center; 
-        padding: 10px 0; border-bottom: 1px solid #eee; 
+    .settings-item {
+        display: flex; justify-content: space-between; align-items: center;
+        padding: 10px 0; border-bottom: 1px solid #eee;
     }
     .settings-item:last-child { border-bottom: none; }
     .settings-actions { display: flex; gap: 5px; }
 </style>
 
 <div class="info-grid">
-    <!-- Группы -->
     <div class="card">
         <h2>Группы препаратов (Теги)</h2>
         <form action="/pharmacy/settings/category" method="post" style="display: flex; gap: 10px; margin-bottom: 1.5rem;">
@@ -32,7 +31,9 @@
                     <span>{{ c.name }}</span>
                     <div class="settings-actions">
                         <a href="/pharmacy/settings/category/{{ c.id }}/edit" class="btn btn-secondary btn-small">✏️</a>
-                        <form action="/pharmacy/settings/category/{{ c.id }}/delete" method="post" style="display:inline;" onsubmit="return confirm('Удалить группу {{ c.name }}?');">
+                        <form action="/pharmacy/settings/category/{{ c.id }}/delete" method="post"
+                              class="inline-form js-confirm-form"
+                              data-confirm-text="Удалить группу «{{ c.name }}»?">
                             <button type="submit" class="btn btn-danger btn-small">🗑️</button>
                         </form>
                     </div>
@@ -44,7 +45,6 @@
         {% endif %}
     </div>
 
-    <!-- Места хранения -->
     <div class="card">
         <h2>Места хранения</h2>
         <form action="/pharmacy/settings/location" method="post" style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 1.5rem;">
@@ -63,7 +63,9 @@
                     </div>
                     <div class="settings-actions">
                         <a href="/pharmacy/settings/location/{{ l.id }}/edit" class="btn btn-secondary btn-small">✏️</a>
-                        <form action="/pharmacy/settings/location/{{ l.id }}/delete" method="post" style="display:inline;" onsubmit="return confirm('Удалить место {{ l.name }}?');">
+                        <form action="/pharmacy/settings/location/{{ l.id }}/delete" method="post"
+                              class="inline-form js-confirm-form"
+                              data-confirm-text="Удалить место «{{ l.name }}»?">
                             <button type="submit" class="btn btn-danger btn-small">🗑️</button>
                         </form>
                     </div>
@@ -75,4 +77,15 @@
         {% endif %}
     </div>
 </div>
+
+<script>
+    document.addEventListener('submit', function (event) {
+        const form = event.target.closest('form.js-confirm-form');
+        if (!form) return;
+        const text = form.dataset.confirmText || 'Вы уверены?';
+        if (!window.confirm(text)) {
+            event.preventDefault();
+        }
+    });
+</script>
 {% endblock %}

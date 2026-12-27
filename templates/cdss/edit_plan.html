@@ -119,6 +119,12 @@
 </div>
 
 <script>
+    function esc(s) {
+        return String(s ?? '').replace(/[&<>"']/g, function (c) {
+            return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c];
+        });
+    }
+
     function removeRow(btn) {
         const tr = btn.closest("tr");
         if (tr) tr.remove();
@@ -145,13 +151,13 @@
         tr.style.backgroundColor = '#eef7fa';
         tr.innerHTML = `
             <td>
-                <input type="hidden" name="${namePrefix}_meds" value="${medId}">
-                <input type="text" value="${medName}" readonly style="border:none; background:transparent; width: 100%; font-weight: bold;">
+                <input type="hidden" name="${namePrefix}_meds" value="${esc(medId)}">
+                <input type="text" value="${esc(medName)}" readonly style="border:none; background:transparent; width: 100%; font-weight: bold;">
             </td>
-            <td><input type="text" name="${namePrefix}_dosages" value="${medDosage}" required style="width: 100%;"></td>
-            <td><input type="text" name="${namePrefix}_freqs" value="${defaultFreq}" required style="width: 100%;"></td>
+            <td><input type="text" name="${namePrefix}_dosages" value="${esc(medDosage)}" required style="width: 100%;"></td>
+            <td><input type="text" name="${namePrefix}_freqs" value="${esc(defaultFreq)}" required style="width: 100%;"></td>
             <td><input type="number" name="${namePrefix}_days" value="${defaultDays}" min="1" required style="width: 100%;"></td>
-            <td><input type="number" name="${namePrefix}_quantities" value="${parseInt(defaultDays) * 3}" min="1" required style="width: 100%;"></td>
+            <td><input type="number" name="${namePrefix}_quantities" value="${parseInt(defaultDays, 10) * 3}" min="1" required style="width: 100%;"></td>
             <td><button type="button" class="btn btn-danger btn-small" onclick="removeRow(this)" title="Удалить">✕</button></td>
         `;
         tbody.appendChild(tr);

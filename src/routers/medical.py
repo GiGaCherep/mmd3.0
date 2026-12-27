@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Request, Form, status
+from fastapi import APIRouter, Depends, Request, Form
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import func
@@ -6,7 +6,7 @@ from datetime import datetime, date
 
 from database import get_db
 from dependencies import get_current_user_web, require_medical_staff
-from models import MedicalRecord, OutpatientRecord, Serviceman, User
+from models import MedicalRecord, OutpatientRecord, Serviceman, Unit, User
 from core.templates import render
 from utils import audit
 
@@ -25,14 +25,34 @@ def _parse_dates(start_date: str, end_date: str):
     return start, end
 
 
+def _fmt_date(val) -> str:
+    if not val:
+        return "..."
+    try:
+        if isinstance(val, str):
+            return datetime.strptime(val, "%Y-%m-%d").strftime("%d.%m.%Y")
+        if isinstance(val, date):
+            return val.strftime("%d.%m.%Y")
+        return val.date().strftime("%d.%m.%Y")
+    except Exception:
+        return str(val)
+
+
 def _apply_medical_filters(query, start, end, sort):
     date_expr = func.coalesce(MedicalRecord.visit_date, func.date(MedicalRecord.created_at))
     if start:
         query = query.filter(date_expr >= start)
     if end:
         query = query.filter(date_expr <= end)
-    if sort == "asc":
+
+    if sort in ("asc", "date_asc"):
         query = query.order_by(date_expr.asc(), MedicalRecord.id.asc())
+    elif sort == "unit_asc":
+        query = query.join(Serviceman, MedicalRecord.serviceman_id == Serviceman.id)
+        query = query.order_by(Serviceman.unit.asc(), date_expr.desc(), MedicalRecord.id.desc())
+    elif sort == "unit_desc":
+        query = query.join(Serviceman, MedicalRecord.serviceman_id == Serviceman.id)
+        query = query.order_by(Serviceman.unit.desc(), date_expr.desc(), MedicalRecord.id.desc())
     else:
         query = query.order_by(date_expr.desc(), MedicalRecord.id.desc())
     return query
@@ -43,20 +63,31 @@ def _apply_outpatient_filters(query, start, end, sort):
         query = query.filter(OutpatientRecord.visit_date >= start)
     if end:
         query = query.filter(OutpatientRecord.visit_date <= end)
-    if sort == "asc":
+
+    if sort in ("asc", "date_asc"):
         query = query.order_by(OutpatientRecord.visit_date.asc(), OutpatientRecord.id.asc())
+    elif sort == "unit_asc":
+        query = query.join(Serviceman, OutpatientRecord.serviceman_id == Serviceman.id)
+        query = query.order_by(Serviceman.unit.asc(), OutpatientRecord.visit_date.desc(), OutpatientRecord.id.desc())
+    elif sort == "unit_desc":
+        query = query.join(Serviceman, OutpatientRecord.serviceman_id == Serviceman.id)
+        query = query.order_by(Serviceman.unit.desc(), OutpatientRecord.visit_date.desc(), OutpatientRecord.id.desc())
     else:
         query = query.order_by(OutpatientRecord.visit_date.desc(), OutpatientRecord.id.desc())
     return query
 
 
 @router.get("/medical/new", response_class=HTMLResponse)
-async def medical_new_form(request: Request, serviceman_id: int = None, db: Session = Depends(get_db), current_user: User = Depends(require_medical_staff)):
+async def medical_new_form(request: Request, serviceman_id: int = None,
+                          db: Session = Depends(get_db),
+                          current_user: User = Depends(require_medical_staff)):
     servicemen = db.query(Serviceman).filter(Serviceman.is_active.is_(True)).order_by(Serviceman.full_name).all()
+    units = db.query(Unit).order_by(Unit.name).all()
     selected_sm = db.query(Serviceman).filter(Serviceman.id == serviceman_id).first() if serviceman_id else None
     today = date.today().isoformat()
-    return render("medical_new.html", request, current_user=current_user, servicemen=servicemen, selected_sm=selected_sm, today=today, error=None)
-
+    return render("medical_new.html", request, current_user=current_user,
+                  servicemen=servicemen, selected_sm=selected_sm,
+                  units=units, today=today, error=None)
 
 @router.post("/medical/new", response_class=HTMLResponse)
 async def medical_new_submit(
@@ -66,14 +97,19 @@ async def medical_new_submit(
     treatment: str = Form(""), outcome: str = Form(""), triage_color: str = Form(""),
     db: Session = Depends(get_db), current_user: User = Depends(require_medical_staff)
 ):
+    servicemen = db.query(Serviceman).filter(Serviceman.is_active.is_(True)).order_by(Serviceman.full_name).all()
     sm = db.query(Serviceman).filter(Serviceman.id == serviceman_id).first()
     if not sm:
-        return RedirectResponse(url="/medical/new?error=Военнослужащий+не+найден", status_code=303)
+        return render("medical_new.html", request, current_user=current_user, servicemen=servicemen,
+                      selected_sm=None, today=date.today().isoformat(),
+                      error="Военнослужащий не найден")
 
-    v_date = date.today()
-    if visit_date:
-        try: v_date = datetime.strptime(visit_date, "%Y-%m-%d").date()
-        except ValueError: pass
+    try:
+        v_date = datetime.strptime(visit_date, "%Y-%m-%d").date() if visit_date else date.today()
+    except ValueError:
+        return render("medical_new.html", request, current_user=current_user, servicemen=servicemen,
+                      selected_sm=sm, today=visit_date or date.today().isoformat(),
+                      error="Неверный формат даты")
 
     is_infectious = (record_type == "infection")
 
@@ -188,6 +224,12 @@ async def outpatient_new_submit(
     db: Session = Depends(get_db), current_user: User = Depends(require_medical_staff)
 ):
     servicemen = db.query(Serviceman).filter(Serviceman.is_active.is_(True)).order_by(Serviceman.full_name).all()
+
+    sm = db.query(Serviceman).filter(Serviceman.id == serviceman_id).first()
+    if not sm:
+        return render("outpatient_form.html", request, current_user=current_user, servicemen=servicemen,
+                      record=None, today=visit_date, error="Военнослужащий не найден")
+
     try:
         v_date = datetime.strptime(visit_date, "%Y-%m-%d").date()
     except ValueError:
@@ -247,8 +289,6 @@ async def outpatient_edit_submit(
     return RedirectResponse(url="/medical/journals/outpatient?message=Запись+обновлена", status_code=303)
 
 
-# --- ПЕЧАТНЫЕ ФОРМЫ ---
-
 @router.get("/medical/journals/{journal_type}/print", response_class=HTMLResponse)
 async def journal_print(
     journal_type: str, request: Request,
@@ -259,9 +299,10 @@ async def journal_print(
     current_user: User = Depends(get_current_user_web)
 ):
     start, end = _parse_dates(start_date, end_date)
+
     period_text = ""
     if start_date or end_date:
-        period_text = f"Период: с {start_date or '...'} по {end_date or '...'}"
+        period_text = f"Период: с {_fmt_date(start_date)} по {_fmt_date(end_date)}"
 
     if journal_type == "admission":
         title = "Журнал учёта приёма"

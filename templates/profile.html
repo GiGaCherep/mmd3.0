@@ -9,6 +9,9 @@
     <h2>Личные данные</h2>
     <table>
         <tr><th style="width: 200px;">Логин</th><td>{{ current_user.username }}</td></tr>
+        <tr><th>ФИО</th><td>{{ current_user.full_name or '—' }}</td></tr>
+        <tr><th>Звание</th><td>{{ current_user.rank or '—' }}</td></tr>
+        <tr><th>Должность</th><td>{{ current_user.position or '—' }}</td></tr>
         <tr><th>Роль</th><td><span class="badge badge-primary">{{ current_user.role.name }}</span></td></tr>
         <tr><th>Подразделение</th><td>{{ current_user.unit.name if current_user.unit else 'Не привязано' }}</td></tr>
         <tr><th>Статус</th><td><span class="status-active">Активен</span></td></tr>
@@ -17,13 +20,6 @@
 
 <div class="card" style="max-width: 600px;">
     <h2>Смена пароля</h2>
-    
-    {% if request.query_params.get('message') %}
-        <div class="alert alert-success">{{ request.query_params.get('message') }}</div>
-    {% endif %}
-    {% if error %}
-        <div class="alert alert-error">{{ error }}</div>
-    {% endif %}
 
     <form method="POST" action="/profile/password">
         <div class="field">
@@ -34,7 +30,7 @@
         <div class="field">
             <label for="new_password">Новый пароль *</label>
             <input type="password" id="new_password" name="new_password" required minlength="12">
-            <div class="hint">Минимум 12 символов.</div>
+            <div class="hint">Минимум 12 символов, заглавные/строчные буквы, цифра, спецсимвол.</div>
         </div>
 
         <div class="field">

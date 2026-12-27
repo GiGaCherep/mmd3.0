@@ -1,0 +1,226 @@
+{% extends "print_base.html" %}
+{% block content %}
+<h1>Отчёт по подразделению</h1>
+<p style="text-align: center; font-size: 13pt; margin-top: -5px;"><strong>{{ unit.name }}</strong></p>
+<p style="text-align: center; font-size: 11pt;">Период: {{ period_text }}</p>
+
+<table>
+    <tbody>
+        <tr>
+            <th style="width: 30%;">Тип подразделения</th>
+            <td>
+                {% if unit.unit_type == 'division' %}Дивизия
+                {% elif unit.unit_type == 'regiment' %}Полк
+                {% elif unit.unit_type == 'company' %}Рота
+                {% elif unit.unit_type == 'medpoint' %}Медпункт
+                {% else %}{{ unit.unit_type }}{% endif %}
+            </td>
+        </tr>
+        <tr>
+            <th>Вложенные подразделения</th>
+            <td>{% if include_children %}включены{% else %}не включены{% endif %}</td>
+        </tr>
+    </tbody>
+</table>
+
+<h2>Сводка</h2>
+<table>
+    <thead>
+        <tr><th>Показатель</th><th>Значение</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Военнослужащих (активных)</td><td>{{ data.counts.servicemen }}</td></tr>
+        <tr><td>Медицинских записей</td><td>{{ data.counts.medicals }}</td></tr>
+        <tr><td>Амбулаторных записей</td><td>{{ data.counts.outpatients }}</td></tr>
+        <tr><td>Выдач медикаментов</td><td>{{ data.counts.dispenses }}</td></tr>
+        <tr><td>Планов лечения CDSS</td><td>{{ data.counts.plans }}</td></tr>
+    </tbody>
+</table>
+
+<h2>Личный состав ({{ data.servicemen|length }})</h2>
+{% if not data.servicemen %}
+    <p>Военнослужащих в выбранных подразделениях нет.</p>
+{% else %}
+<table>
+    <thead>
+        <tr>
+            <th>№</th>
+            <th>ФИО</th>
+            <th>Звание</th>
+            <th>Номер жетона</th>
+            <th>Группа крови</th>
+            <th>Аллергии</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for sm in data.servicemen %}
+        <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ sm.full_name }}</td>
+            <td>{{ sm.rank }}</td>
+            <td>{{ sm.service_number or '—' }}</td>
+            <td>{{ sm.blood_type or '—' }}</td>
+            <td>{{ sm.allergies or '—' }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endif %}
+
+<h2>Медицинские записи ({{ data.medicals|length }})</h2>
+{% if not data.medicals %}
+    <p>Медицинских записей за период нет.</p>
+{% else %}
+<table>
+    <thead>
+        <tr>
+            <th>№</th>
+            <th>Дата</th>
+            <th>Военнослужащий</th>
+            <th>Диагноз</th>
+            <th>Помощь</th>
+            <th>Врач</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for r in data.medicals %}
+        <tr>
+            <td>{{ loop.index }}</td>
+            <td>
+                {% if r.visit_date %}
+                    {{ r.visit_date.strftime('%d.%m.%Y') }}
+                {% else %}
+                    {{ r.created_at.strftime('%d.%m.%Y') }}
+                {% endif %}
+            </td>
+            <td>{{ r.serviceman.full_name if r.serviceman else '—' }}</td>
+            <td>
+                {{ r.diagnosis }}
+                {% if r.icd_code %}<br><small>{{ r.icd_code }}</small>{% endif %}
+            </td>
+            <td>{{ r.treatment or '—' }}</td>
+            <td>
+                {% if r.doctor %}
+                    {{ r.doctor.full_name or r.doctor.username }}
+                    {% if r.doctor.position %}<br><small>{{ r.doctor.position }}</small>{% endif %}
+                {% else %}—{% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endif %}
+
+<h2>Амбулаторные записи ({{ data.outpatients|length }})</h2>
+{% if not data.outpatients %}
+    <p>Амбулаторных записей за период нет.</p>
+{% else %}
+<table>
+    <thead>
+        <tr>
+            <th>№</th>
+            <th>Дата</th>
+            <th>Военнослужащий</th>
+            <th>Диагноз</th>
+            <th>Лечение</th>
+            <th>Исход</th>
+            <th>Врач</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for r in data.outpatients %}
+        <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ r.visit_date.strftime('%d.%m.%Y') }}</td>
+            <td>{{ r.serviceman.full_name if r.serviceman else '—' }}</td>
+            <td>
+                {{ r.diagnosis }}
+                {% if r.icd_code %}<br><small>{{ r.icd_code }}</small>{% endif %}
+            </td>
+            <td>{{ r.treatment or '—' }}</td>
+            <td>{{ r.outcome or '—' }}</td>
+            <td>
+                {% if r.doctor %}
+                    {{ r.doctor.full_name or r.doctor.username }}
+                    {% if r.doctor.position %}<br><small>{{ r.doctor.position }}</small>{% endif %}
+                {% else %}—{% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endif %}
+
+<h2>Выдача медикаментов ({{ data.dispenses|length }})</h2>
+{% if not data.dispenses %}
+    <p>Выдачи медикаментов за период нет.</p>
+{% else %}
+<table>
+    <thead>
+        <tr>
+            <th>№</th>
+            <th>Дата</th>
+            <th>Военнослужащий</th>
+            <th>Препарат</th>
+            <th>Кол-во</th>
+            <th>Причина</th>
+            <th>Кто выдал</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for t in data.dispenses %}
+        <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ t.created_at.strftime('%d.%m.%Y') }}</td>
+            <td>{{ t.serviceman.full_name if t.serviceman else '—' }}</td>
+            <td>{{ t.medication.name if t.medication else '—' }}</td>
+            <td>{{ t.amount }} шт.</td>
+            <td>{{ t.reason }}</td>
+            <td>
+                {% if t.user %}
+                    {{ t.user.full_name or t.user.username }}
+                    {% if t.user.position %}<br><small>{{ t.user.position }}</small>{% endif %}
+                {% else %}—{% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endif %}
+
+<h2>Планы лечения CDSS ({{ data.plans|length }})</h2>
+{% if not data.plans %}
+    <p>Планов лечения за период нет.</p>
+{% else %}
+<table>
+    <thead>
+        <tr>
+            <th>№</th>
+            <th>Дата</th>
+            <th>Военнослужащий</th>
+            <th>Диагнозы</th>
+            <th>Врач</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for p in data.plans %}
+        <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ p.date.strftime('%d.%m.%Y') if p.date else '—' }}</td>
+            <td>{{ p.serviceman }}</td>
+            <td>{{ p.diagnoses }}</td>
+            <td>{{ p.doctor }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endif %}
+
+<div class="signature-block">
+    <div>
+        <p>Начальник медицинской службы _________________ / _________________ /</p>
+        <p>Командир подразделения _________________ / _________________ /</p>
+        <p>"___" ____________ 20___ г.</p>
+    </div>
+</div>
+{% endblock %}

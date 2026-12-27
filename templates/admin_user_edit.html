@@ -51,6 +51,19 @@
             </div>
 
             <div class="field">
+                <label for="unit_id">Подразделение</label>
+                <select id="unit_id" name="unit_id">
+                    <option value="">— не привязано —</option>
+                    {% for u in units %}
+                        <option value="{{ u.id }}" {% if user.unit_id == u.id %}selected{% endif %}>
+                            {{ u.name }} ({{ u.unit_type }})
+                        </option>
+                    {% endfor %}
+                </select>
+                <div class="hint">Используется для отчёта по подразделению (для командира).</div>
+            </div>
+
+            <div class="field">
                 <label class="checkbox-row">
                     <input type="checkbox" name="is_active" value="1"
                            {% if user.is_active %}checked{% endif %}>

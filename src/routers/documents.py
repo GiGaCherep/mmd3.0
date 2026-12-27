@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Request, Form, File, UploadFile, status
+from fastapi import APIRouter, Depends, Request, Form, File, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session, joinedload
 from datetime import datetime
@@ -10,7 +10,7 @@ from database import get_db
 from dependencies import get_current_user_web
 from models import Document, DocumentApproval, DocumentSignature, User, Serviceman, Unit
 from schemas import CLASSIFICATIONS, DOC_TYPES
-from core.config import ALLOWED_EXTENSIONS, MAX_FILE_SIZE, STATUS_LABELS, UPLOADS_DIR, ROOT_DIR, TRANSITIONS
+from core.config import ALLOWED_EXTENSIONS, MAX_FILE_SIZE, STATUS_LABELS, UPLOADS_DIR, TRANSITIONS
 from core.templates import render
 from utils import audit, notify, compute_hash, can_transition, can_view_classification, is_safe_file
 
@@ -61,6 +61,12 @@ async def document_new_submit(
     if not can_view_classification(current_user, classification):
         return error_page("Нет прав устанавливать этот гриф")
 
+    if current_user.role.name != "admin":
+        author_id = current_user.id
+    author = db.query(User).filter(User.id == author_id).first()
+    if not author:
+        return error_page("Автор не найден")
+
     file_name = file_path = file_size = file_mime = None
     if file and file.filename:
         ext = Path(file.filename).suffix.lower()
@@ -83,11 +89,15 @@ async def document_new_submit(
         except ValueError:
             return error_page("Неверный формат даты")
 
+    target_unit_id_int = int(target_unit_id) if target_unit_id and target_unit_id.isdigit() else None
+    if target_unit_id and target_unit_id_int is None:
+        return error_page("Некорректное подразделение")
+
     doc = Document(
         title=title, doc_type=doc_type, doc_number=doc_number or None, doc_date=doc_date_value,
         unit=unit or None, military_unit=military_unit or None, classification=classification,
         author_id=author_id, serviceman_id=int(serviceman_id) if serviceman_id else None,
-        target_unit_id=int(target_unit_id) if target_unit_id else None,
+        target_unit_id=target_unit_id_int,
         file_name=file_name, file_path=file_path, file_size=file_size, file_mime=file_mime,
         description=description or None, status="draft"
     )
@@ -195,13 +205,12 @@ async def document_sign(
         return RedirectResponse(url=f"/documents/{doc_id}?error=ФИО+обязательно", status_code=303)
 
     if doc.file_path:
-        content_hash = compute_hash(ROOT_DIR / doc.file_path)
+        content_hash = compute_hash(UPLOADS_DIR / Path(doc.file_path).name)
     else:
         h = hashlib.sha256()
         h.update(f"{doc.title}|{doc.doc_type}|{doc.classification}|{doc.id}".encode())
         content_hash = h.hexdigest()
 
-    # Должность подписанта (fallback — роль)
     signer_role = current_user.position or current_user.role.name
 
     db.add(DocumentSignature(

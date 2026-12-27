@@ -29,8 +29,7 @@
     <form action="/cdss/save" method="post" id="planForm">
         <input type="hidden" name="serviceman_id" value="{{ serviceman_id }}">
         <input type="hidden" name="diagnoses_json" value="{{ diagnoses_json }}">
-        
-        <!-- ДОБАВЛЕНО: Дата начала лечения -->
+
         <div class="field" style="max-width: 300px; margin-bottom: 2rem;">
             <label>Дата начала лечения</label>
             <input type="date" name="start_date" value="{{ today }}">
@@ -73,12 +72,18 @@
 
         <div class="edit-actions" style="margin-top: 2rem;">
             <button type="submit" class="btn btn-primary">Утвердить и внести в журнал</button>
-            <a href="/cdss?serviceman_id={{ serviceman_id }}" class="btn btn-secondary">Отмена</a>
+            <a href="/cdss{% if serviceman_id %}?serviceman_id={{ serviceman_id }}{% endif %}" class="btn btn-secondary">Отмена</a>
         </div>
     </form>
 </div>
 
 <script>
+    function esc(s) {
+        return String(s ?? '').replace(/[&<>"']/g, function (c) {
+            return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c];
+        });
+    }
+
     function addManualMedToPlan() {
         const select = document.getElementById('manual_med_select');
         const categorySelect = document.getElementById('manual_med_category');
@@ -99,9 +104,9 @@
         const tr = document.createElement('tr');
         tr.style.backgroundColor = '#eef7fa';
         tr.innerHTML = `
-            <td><input type="hidden" name="${namePrefix}_meds" value="${medId}"><input type="text" value="${medName}" readonly style="border:none; background:transparent; width: 100%; font-weight: bold;"></td>
-            <td><input type="text" name="${namePrefix}_dosages" value="${medDosage}" required style="width: 100%;"></td>
-            <td><input type="text" name="${namePrefix}_freqs" value="${defaultFreq}" required style="width: 100%;"></td>
+            <td><input type="hidden" name="${namePrefix}_meds" value="${esc(medId)}"><input type="text" value="${esc(medName)}" readonly style="border:none; background:transparent; width: 100%; font-weight: bold;"></td>
+            <td><input type="text" name="${namePrefix}_dosages" value="${esc(medDosage)}" required style="width: 100%;"></td>
+            <td><input type="text" name="${namePrefix}_freqs" value="${esc(defaultFreq)}" required style="width: 100%;"></td>
             <td><input type="number" name="${namePrefix}_days" value="${defaultDays}" min="1" required style="width: 100%;"></td>
         `;
         tbody.appendChild(tr);

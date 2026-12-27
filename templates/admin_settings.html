@@ -1,33 +1,34 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="card" style="max-width: 600px; margin-top: 20px;">
-    <h2 style="margin-top: 0;">Настройки интерфейса</h2>
-    
-    {% if message %}<div class="alert alert-success">{{ message }}</div>{% endif %}
-    {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+<header class="main-header">
+    <h1>Настройки интерфейса</h1>
+</header>
+
+<div class="card" style="max-width: 600px;">
+    <h2 style="margin-top: 0;">Основные параметры</h2>
 
     <form method="POST" action="/admin/settings" enctype="multipart/form-data">
-        
+
         <div class="field">
             <label for="part_name">Название воинской части</label>
-            <input type="text" 
-                   id="part_name" 
-                   name="part_name" 
-                   value="{{ settings.get('part_name', 'Воинская часть') }}" 
-                   placeholder="Например: В/Ч 12345" 
+            <input type="text"
+                   id="part_name"
+                   name="part_name"
+                   value="{{ settings.get('part_name', 'Воинская часть') }}"
+                   placeholder="Например: В/Ч 12345"
                    required>
             <div class="hint">Отображается в шапке сайта и на странице входа.</div>
         </div>
 
         <div class="field">
             <label for="logo">Логотип</label>
-            <input type="file" 
-                   id="logo" 
-                   name="logo" 
+            <input type="file"
+                   id="logo"
+                   name="logo"
                    accept=".png,.jpg,.jpeg,.ico">
             <div class="hint">Поддерживаются форматы PNG, JPG, ICO. Рекомендуемый размер: 200x50 px.</div>
-            
+
             {% if settings.get('logo_path') %}
                 <div style="margin-top: 1rem; padding: 10px; border: 1px dashed #ccc; border-radius: 4px; display: inline-block;">
                     <span class="muted" style="display: block; margin-bottom: 5px;">Текущий логотип:</span>

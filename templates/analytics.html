@@ -5,12 +5,13 @@
     <h1>Аналитика и статистика</h1>
 </header>
 
-<!-- Подключаем Chart.js -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{# Chart.js подключается локально, если файл упакован. Если нет — покажется предупреждение. #}
+<script src="/static/chart.umd.min.js"></script>
+
+<div id="analytics-error" class="alert alert-error" style="display:none;"></div>
 
 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 1rem;">
-    
-    <!-- График 1: Заболеваемость по месяцам -->
+
     <div class="card">
         <h2 style="margin-top: 0;">Заболеваемость по месяцам</h2>
         <div style="position: relative; height:300px; width:100%">
@@ -18,7 +19,6 @@
         </div>
     </div>
 
-    <!-- График 2: Топ-5 диагнозов -->
     <div class="card">
         <h2 style="margin-top: 0;">Самые частые диагнозы</h2>
         <div style="position: relative; height:300px; width:100%">
@@ -28,7 +28,6 @@
 </div>
 
 <div style="display: grid; grid-template-columns: 1fr; gap: 2rem; margin-top: 2rem;">
-    <!-- График 3: Расход лекарств -->
     <div class="card">
         <h2 style="margin-top: 0;">Топ-5 израсходованных препаратов (шт.)</h2>
         <div style="position: relative; height:300px; width:100%">
@@ -38,58 +37,73 @@
 </div>
 
 <script>
-    // Загружаем данные с бэкенда
-    fetch('/api/analytics/data')
-        .then(response => response.json())
-        .then(data => {
-            // 1. График заболеваемости (Линейный)
-            new Chart(document.getElementById('morbidityChart'), {
-                type: 'line',
-                data: {
-                    labels: data.morbidity.labels,
-                    datasets: [{
-                        label: 'Количество случаев',
-                        data: data.morbidity.data,
-                        borderColor: '#005f73',
-                        backgroundColor: 'rgba(0, 95, 115, 0.1)',
-                        fill: true,
-                        tension: 0.3
-                    }]
-                },
-                options: { responsive: true, maintainAspectRatio: false }
-            });
+    (function () {
+        function showError(msg) {
+            const el = document.getElementById('analytics-error');
+            el.textContent = msg;
+            el.style.display = 'block';
+        }
 
-            // 2. Топ диагнозов (Круговая)
-            new Chart(document.getElementById('diseaseChart'), {
-                type: 'doughnut',
-                data: {
-                    labels: data.diseases.labels,
-                    datasets: [{
-                        data: data.diseases.data,
-                        backgroundColor: ['#dc3545', '#ffc107', '#198754', '#0dcaf0', '#6f42c1']
-                    }]
-                },
-                options: { responsive: true, maintainAspectRatio: false }
-            });
+        if (typeof Chart === 'undefined') {
+            showError("Не удалось загрузить библиотеку графиков (Chart.js). Убедитесь, что файл static/chart.umd.min.js присутствует.");
+            return;
+        }
 
-            // 3. Расход лекарств (Столбчатая)
-            new Chart(document.getElementById('medicationChart'), {
-                type: 'bar',
-                data: {
-                    labels: data.medications.labels,
-                    datasets: [{
-                        label: 'Списано (шт.)',
-                        data: data.medications.data,
-                        backgroundColor: '#0d47a1'
-                    }]
-                },
-                options: { 
-                    responsive: true, 
-                    maintainAspectRatio: false,
-                    scales: { y: { beginAtZero: true } }
-                }
+        fetch('/api/analytics/data')
+            .then(response => {
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                return response.json();
+            })
+            .then(data => {
+                new Chart(document.getElementById('morbidityChart'), {
+                    type: 'line',
+                    data: {
+                        labels: data.morbidity.labels,
+                        datasets: [{
+                            label: 'Количество случаев',
+                            data: data.morbidity.data,
+                            borderColor: '#005f73',
+                            backgroundColor: 'rgba(0, 95, 115, 0.1)',
+                            fill: true,
+                            tension: 0.3
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false }
+                });
+
+                new Chart(document.getElementById('diseaseChart'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: data.diseases.labels,
+                        datasets: [{
+                            data: data.diseases.data,
+                            backgroundColor: ['#dc3545', '#ffc107', '#198754', '#0dcaf0', '#6f42c1']
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false }
+                });
+
+                new Chart(document.getElementById('medicationChart'), {
+                    type: 'bar',
+                    data: {
+                        labels: data.medications.labels,
+                        datasets: [{
+                            label: 'Списано (шт.)',
+                            data: data.medications.data,
+                            backgroundColor: '#0d47a1'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: { y: { beginAtZero: true } }
+                    }
+                });
+            })
+            .catch(err => {
+                console.error("Ошибка загрузки данных для графиков:", err);
+                showError("Не удалось загрузить данные для графиков. Проверьте подключение и повторите попытку.");
             });
-        })
-        .catch(err => console.error("Ошибка загрузки данных для графиков:", err));
+    })();
 </script>
 {% endblock %}

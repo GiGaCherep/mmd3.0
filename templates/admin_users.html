@@ -45,6 +45,17 @@
             </div>
         </div>
 
+        <div class="field">
+            <label for="unit_id">Подразделение</label>
+            <select id="unit_id" name="unit_id">
+                <option value="">— не привязано —</option>
+                {% for u in units %}
+                    <option value="{{ u.id }}">{{ u.name }} ({{ u.unit_type }})</option>
+                {% endfor %}
+            </select>
+            <div class="hint">Используется для отчёта по подразделению (для командира).</div>
+        </div>
+
         <div class="field" style="display: flex; align-items: center; gap: 10px;">
             <input type="checkbox" name="is_active" value="1" checked style="width: 20px; height: 20px;">
             <label style="margin: 0; font-weight: normal;">Активен</label>
@@ -67,6 +78,7 @@
                 <th>ФИО</th>
                 <th>Звание</th>
                 <th>Должность</th>
+                <th>Подразделение</th>
                 <th>Роль</th>
                 <th>Статус</th>
                 <th style="width: 380px;">Действия</th>
@@ -80,6 +92,7 @@
                 <td>{{ u.full_name or '—' }}</td>
                 <td>{{ u.rank or '—' }}</td>
                 <td>{{ u.position or '—' }}</td>
+                <td>{% if u.unit %}{{ u.unit.name }}{% else %}<span class="muted">—</span>{% endif %}</td>
                 <td>{{ u.role.name }}</td>
                 <td>
                     {% if u.is_active %}
@@ -95,7 +108,9 @@
                         {% else %}
                             <a href="/admin/users/{{ u.id }}/edit" class="btn btn-secondary btn-small">Изменить</a>
                             {% if u.is_active %}
-                                <form action="/admin/users/{{ u.id }}/deactivate" method="post" class="inline-form" onsubmit="return confirm('Деактивировать пользователя {{ u.username }}?');">
+                                <form action="/admin/users/{{ u.id }}/deactivate" method="post"
+                                      class="inline-form js-confirm-form"
+                                      data-confirm-text="Деактивировать пользователя {{ u.username }}?">
                                     <button type="submit" class="btn btn-danger btn-small">Деактивировать</button>
                                 </form>
                             {% else %}
@@ -103,8 +118,9 @@
                                     <button type="submit" class="btn btn-primary btn-small">Активировать</button>
                                 </form>
                             {% endif %}
-                            <button type="button" class="btn btn-danger btn-small"
-                                    onclick="openDeleteModal('{{ u.id }}', '{{ u.username }}')">
+                            <button type="button" class="btn btn-danger btn-small js-open-delete"
+                                    data-user-id="{{ u.id }}"
+                                    data-username="{{ u.username }}">
                                 Удалить
                             </button>
                         {% endif %}
@@ -150,5 +166,22 @@
     function closeDeleteModal() {
         document.getElementById('delete-modal').style.display = 'none';
     }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.js-open-delete').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                openDeleteModal(btn.dataset.userId, btn.dataset.username);
+            });
+        });
+
+        document.addEventListener('submit', function (event) {
+            const form = event.target.closest('form.js-confirm-form');
+            if (!form) return;
+            const text = form.dataset.confirmText || 'Вы уверены?';
+            if (!window.confirm(text)) {
+                event.preventDefault();
+            }
+        });
+    });
 </script>
 {% endblock %}
