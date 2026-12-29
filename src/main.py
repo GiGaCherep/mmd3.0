@@ -1,3 +1,4 @@
+import secrets
 import sys
 from pathlib import Path
 from contextlib import asynccontextmanager
@@ -36,7 +37,6 @@ def init_app() -> None:
         if not db.query(User).first():
             admin_role = db.query(Role).filter(Role.name == "admin").first()
             if admin_role:
-                import secrets
                 bootstrap_pass = secrets.token_urlsafe(16)
                 db.add(User(
                     username="admin",

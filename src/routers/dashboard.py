@@ -17,11 +17,6 @@ from core.templates import render
 from utils import utc_now, can_view_classification
 import pdf_reports
 
-from models import (
-    Document, Notification, User, OutpatientRecord, MedicalRecord,
-    StockTransaction, Medication, Unit, Serviceman, TreatmentRecord
-)
-
 router = APIRouter(tags=["Dashboard"])
 
 
