@@ -41,7 +41,9 @@ def get_password_hash(password: str) -> str:
 
 
 def verify_password(plain_password: str, hashed_password: str | None) -> bool:
-    if not plain_password or len(plain_password) > MAX_PASSWORD_LENGTH:
+    if not isinstance(plain_password, str) or not plain_password or len(plain_password) > MAX_PASSWORD_LENGTH:
+        # Выполняем «паразитную» проверку, чтобы время ответа не отличалось
+        # от успешной проверки (защита от timing-атак).
         bcrypt.checkpw(_prehash(plain_password or ""), _DUMMY_HASH.encode("ascii"))
         return False
     if not hashed_password:
